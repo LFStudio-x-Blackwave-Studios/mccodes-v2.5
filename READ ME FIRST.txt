@@ -1,0 +1,43 @@
+Fitst off mahooooosive shout out to Dave Macaulay for starting this version and to magictallguy for his continuous input and over shadowing of help...
+
+I'm Illusions AKA Uridum from MWG (http://www.makewebgames.io) ive been working on McCodes for since 2008 aswell as being apart of MWG before that it was CriminalExistance back in the day...
+
+
+To install this engine its quite simple just upload all files/folders to your server Create a MYSQL DATABASE this can be done via the DATABASE WIZARD if your using Cpanel once your have created your Database and User and Password keep them safe you will need this for the install
+
+Now that you have your Database and User and Password open your game URL
+
+example www.mygame.com or if its in a subfolder www.subfoldername.mygame.com
+
+The installer will start straight away If you have any errors on the First page you will need to fix them before moving on. Follow the installer instructions which are very easy once installed MAKE A NOTE of all the CRON info the full URLS for the crons and the Code that it displays (if you forget this code its also in the config.php file once fully installed) EXAMPLE
+
+
+                            <<<<<<<<<<<<<<<<<< CRON JOB SETUP >>>>>>>>>>>>>>>>>>
+							
+Cron Jobs and Cronless Jobs can be turned on or off from the staff menu Basic Settings Link
+
+* * * * * php -q $path/crons/CronHandler.php cron=minute-1 code=$code > $path/crons/logs/cron-minute-1.log	 
+*/5 * * * * php -q $path/crons/CronHandler.php cron=minute-5 code=$code > $path/crons/logs/cron-minute-5.log
+0 * * * * php -q $path/crons/CronHandler.php cron=hour-1 code=$code > $path/crons/logs/cron-hour-1.log
+0 0 * * * php -q $path/crons/CronHandler.php cron=day-1 code=$code > $path/crons/logs/cron-day-1.log
+	
+	as you can see the first part 
+	
+	* * * * * represent Minute
+	*/5 * * * * 5 minutes
+	0 * * * * an hour
+	0 0 * * * a full day
+
+	the final part > $path/crons/logs/cron-day-1.log
+	will log a single entry so you can keep track if all crons are working or not
+	you can do this going to the staff menu click link CHECK RUNNING CRONJOBS
+	
+	if youve never added a cronjob before I suggest using the inbuilt Cronless version
+	
+	(NOTE if the installer FAILS at any time dont panic just go back and fill in the fields again)
+	
+	
+Things im working on a better SHOW ERROR SYSTEM the one thats on it is crap and you have to play guessing games whether youve fixed it or not
+	
+	
+	

@@ -1,0 +1,3 @@
+images/logos/title.jpg
+images/logos/logo2.png
+images/logos/logo3.png

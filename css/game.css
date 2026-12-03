@@ -1,0 +1,191 @@
+@CHARSET "ISO-8859-1";
+/**
+ * MCCodes Version 2.0.5b
+ * Copyright (C) 2005-2012 Dabomstew
+ * All rights reserved.
+ *
+ * Redistribution of this code in any form is prohibited, except in
+ * the specific cases set out in the MCCodes Customer License.
+ *
+ * This code license may be used to run one (1) game.
+ * A game is defined as the set of users and other game database data,
+ * so you are permitted to create alternative clients for your game.
+ *
+ * If you did not obtain this code from MCCodes.com, you are in all likelihood
+ * using it illegally. Please contact MCCodes to discuss licensing options
+ * in this case.
+ *
+ * File: css/game.css
+ * Signature: cbae5999fc5ee7f66abb1dfeb0c0db49
+ * Date: Fri, 20 Apr 12 08:50:30 +0000
+ */
+
+body { 
+	background-image: url("../dblue109.jpg");
+	background-size: cover;
+	background-repeat: no-repeat;
+  background-attachment: fixed;
+  	border-radius: 15px;
+  padding: 20px; 
+  width: auto;
+  height: auto;
+	font-family: Arial, Helvetica, sans-serif;	font-size: 12px; margin: 0px; margin-right: 0px; #cdecde}
+td { font-family: Arial, Helvetica, sans-serif; font-size: 12px; }
+th { font-family: Arial, Helvetica, sans-serif;	font-size: 12px; }
+
+a:visited,a:active,a:hover,a:link {
+	color: black;
+	text-decoration: none;
+}
+.field_set{
+ border-color:#F00;
+}
+.field_set1{
+ border-color:#000;
+}
+legend {
+     display: table; 
+     min-width: 0px;
+     max-width: 70%;
+     position: relative;
+     margin: auto;
+     padding: 5px 20px;
+     color: #eee8aa;
+     font-size: 20px;
+     text-align: center;
+}
+.tablecellheader{
+background-color:#330000; 	
+} 
+fieldset
+{ 
+border: solid 1px #080808;
+background-color:#aeaeae !important;
+
+}
+.field_set1{
+ border-color:#00FF40;
+}
+
+table,tr,td {
+	font-family: helvetica, arial, geneva, sans-serif;
+	font-size: 12px;
+}
+
+img {
+	border: none;
+}
+
+textarea {
+	font-family: helvetica, arial, geneva, sans-serif;
+	font-size: 12px;
+	color: black;
+}
+
+.table2 {
+    	font-family: helvetica, arial, geneva, sans-serif;
+	font-size: 12px;
+	color: black;
+
+}
+
+.lgrad {
+	background-image: url("../images/layout/middle_left.png");
+	background-repeat: repeat-y;
+	width: 40px;
+}
+
+.linegrad {
+	background-image: url(../linegrad.PNG);
+	background-repeat: repeat-y;
+	background-position: center;
+	width: 2px;
+}
+
+.rgrad {
+	background-image: url(../images/layout/middle_right.png);
+	background-repeat: repeat-y;
+	width: 40px;
+}
+
+.dgrad {
+	background-image: url(../images/layout/bottom_middle.png);
+	background-repeat: repeat-x;
+	height: 40px;
+}
+
+.dgradl {
+	background-image: url(../images/layout/bottom_left.png);
+	background-repeat: no-repeat;
+	height: 40px;
+	width: 38px;
+}
+
+.dgradr {
+	background-image: url(../images/layout/bottom_right.png);
+	background-repeat: no-repeat;
+	height: 38px;
+	width: 38px;
+}
+
+.center {
+	width: 932px;
+	background-color: #FFFFFF;
+	vertical-align: top;
+	text-align: center;
+}
+
+.table {
+	background-color: #000000;
+}
+
+.table td {
+	background-color: #DEDEDE;
+	height: 22px;
+}
+
+.table3 td {
+	background-color: #CCCCCC;
+}
+
+td .alt {
+	background-color: #EEEEEE;
+	height: 22px;
+}
+
+td .h {
+	background-image: url(../tablehgrad.png);
+	background-repeat: repeat-x;
+	font-weight: bold;
+	background-color: #D6D6D6;
+}
+
+.table th {
+	background-image: url(../tablehgrad.png);
+	background-repeat: repeat-x;
+	font-weight: bold;
+	background-color: #D6D6D6;
+}
+
+
+/* Width of the scroll bar */
+::-webkit-scrollbar {
+  width: 12px;
+}
+
+/* Background of the scroll bar track */
+::-webkit-scrollbar-track {
+  background: #d1e5ff;
+  border-radius: 10px;
+}
+
+/* The draggable scroll bar thumb */
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(#62bfff, #ff2222);
+  border-radius: 10px;
+}
+
+/* Hover effect for the thumb */
+::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(#ff2222, #62bfff);
+}
