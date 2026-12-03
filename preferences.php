@@ -187,11 +187,11 @@ function do_pass_change(): void
     }
     else
     {
-        // Re-encode password
-        $new_psw = $db->escape(encode_password($newpw, $ir['pass_salt']));
+        // Re-encode password (password_hash carries its own salt)
+        $new_psw = $db->escape(hash_user_password($newpw));
         $db->query(
                 "UPDATE `users`
-                 SET `userpass` = '{$new_psw}'
+                 SET `userpass` = '{$new_psw}', `pass_salt` = ''
                  WHERE `userid` = {$ir['userid']}");
         echo "Password changed!<br />
         &gt; <a href='preferences.php'>Go Back</a>";
@@ -454,6 +454,7 @@ print "<center><h3>Theme Changer</h3><hr />
 You can change to another theme layout from here 
 <form action='preferences.php?action=themechange2' method='post'>
 Theme: ".Theme_dropdown($c, "Theme")."<br />
+" . request_csrf_html('prefs_themechange') . "
 <input type='submit' value='Change Theme' /></form>";
 }
 /*}*/
@@ -463,7 +464,26 @@ function do_change_theme()
 {
 
 global $db,$ir,$c,$userid,$h;
-$db->query("UPDATE users SET ThemeName='{$_POST['Theme']}' WHERE userid=$ir[userid]");
+if (!isset($_POST['verf'])
+        || !verify_csrf_code('prefs_themechange', stripslashes($_POST['verf'])))
+{
+    csrf_error('themechange');
+}
+// Only a theme that is on offer (unlocked) can be picked
+$theme = (isset($_POST['Theme']) && is_string($_POST['Theme'])) ? stripslashes($_POST['Theme']) : '';
+$e_theme = $db->escape($theme);
+$tq = $db->query("SELECT `ThemeDATA` FROM `theme` WHERE `ThemeLOCK` = 'No' AND `ThemeDATA` = '{$e_theme}' LIMIT 1");
+if ($theme === '' || $db->num_rows($tq) == 0)
+{
+    $db->free_result($tq);
+    echo "That theme is not available.<br />
+    &gt; <a href='preferences.php?action=themechange'>Back</a>";
+    return;
+}
+// Store the name exactly as the theme table has it (the match above ignores case)
+$e_theme = $db->escape((string) $db->fetch_single($tq));
+$db->free_result($tq);
+$db->query("UPDATE `users` SET `ThemeName` = '{$e_theme}' WHERE `userid` = {$ir['userid']}");
 echo"<br/><br/><center><h1>Theme has been updated</h1>";
 header("Location: index.php");
 
@@ -526,8 +546,9 @@ EOF;
   echo"
   <h2><fonr color=red> Only upload (jpg, gif, jpeg, webp) extensions</font></h2><br><br> anything other than those will be classed as a violation 5 points will be deducted from <b>{$ir['guild']}</b> if this rule is broken. if you dont have any Points remaining you will be placed in to Jail for 4 hours<br><br></fieldset>";
  echo "<fieldset class='field_set'><legend class='legend'><font color='yellow'><u><b>Choose Image!</b></u></font></legend>";
+  $upload_csrf = request_csrf_html('attack_image_upload');
   echo "<p style=\"text-align: center;\"><b>Note:</b> images over <b>150kB</b> in size <b>will</b> be removed.</p>
-  <form action=\"attackimageuploader.php\" method=\"post\" enctype=\"multipart/form-data\"><table style=\"margin: 0 auto 0 auto; border: solid #292929 0px;\">
+  <form action=\"attackimageuploader.php\" method=\"post\" enctype=\"multipart/form-data\">{$upload_csrf}<table style=\"margin: 0 auto 0 auto; border: solid #292929 0px;\">
   <tr><td><p style=\"text-align: right; font-weight: bold; margin: 0 0 0 0;\">User Image:</p></td><td><input type=\"file\" size=\"50\" name=\"files[]\" /></td></tr>
   <tr><td></td><td><br><input type=\"submit\" value=\"Upload\"  class=\"button\"/></p></td></tr></table></form><br><br>To Reset Your Image back to Default just click UPLOAD without choosing an image<br><br></fieldset>";
 
@@ -651,17 +672,34 @@ echo'<fieldset class="field_set1"><font color="black"><a href="preferences.php?a
 //delete the file 
 global $db, $ir;
 if(isset($_POST['delete'])){
-  $file=$_POST['fname'];
-  $pathtodir = getcwd();
-  $dir = $pathtodir.'/images/display_pic/'.$ir['userid'].'/';
-  unlink($dir."".$file);
+  if (!isset($_POST['verf'])
+          || !verify_csrf_code('prefs_delete_image', stripslashes((string) $_POST['verf'])))
+  {
+      csrf_error('delete_image');
+  }
+  // Only a plain file name, and only an image that is in the player's own folder
+  $file = (isset($_POST['fname']) && is_string($_POST['fname'])) ? basename(stripslashes($_POST['fname'])) : '';
+  $dir = getcwd().'/images/display_pic/'.$ir['userid'].'/';
+  $ext = strtolower(pathinfo($file, PATHINFO_EXTENSION));
+  $real = ($file !== '' && $file[0] !== '.') ? realpath($dir.$file) : false;
+  if ($real === false || !in_array($ext, ['jpg', 'jpeg', 'png', 'gif', 'webp'], true)
+          || !is_file($real) || dirname($real) !== realpath($dir))
+  {
+      echo '<div class="alert alert-danger" role="alert">
+      That image was not found in your folder.
+    </div>';
+  }
+  else
+  {
+  unlink($real);
   echo '<div class="alert alert-success" role="alert">
       Success, Your file has been deleted . 
     </div>';
     echo "<meta http-equiv='refresh' content='0'>";
-  
+  }
 }
 global $db,$userid, $ir,$h;
+$delete_code = request_csrf_code('prefs_delete_image');
 $path    = 'images/display_pic/'.$ir['userid'].'/';
 $files = scandir($path);
 $files = array_diff(scandir($path), array('.', '..'));
@@ -675,7 +713,8 @@ foreach($files as $newvar){
   <div class="card-body">
     <p class="card-text">File name: '.$newvar.'</p>
   <form method="post">
-    <input type="hidden" name="fname" value="'.$newvar.'">
+    <input type="hidden" name="fname" value="'.htmlspecialchars($newvar, ENT_QUOTES).'">
+    <input type="hidden" name="verf" value="'.$delete_code.'">
     <input type="submit" name="delete" value="Delete Image" class="btn btn-danger">
     </form>
 	<fieldset class="field_set1"><font color="black"><a href="preferences.php?action=uploadAvatar">Back To Images</a></div></fieldset>

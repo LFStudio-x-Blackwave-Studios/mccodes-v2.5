@@ -11,7 +11,9 @@ if (str_contains($_SERVER['PHP_SELF'], 'globals.php'))
 {
     exit;
 }
+require_once 'global_func.php';
 session_name('MCCSID');
+set_session_cookie_params();
 session_start();
 if (!isset($_SESSION['started']))
 {
@@ -21,7 +23,6 @@ if (!isset($_SESSION['started']))
 ob_start();
 require 'lib/basic_error_handler.php';
 set_error_handler('error_php');
-require 'global_func.php';
 $domain = determine_game_urlbase();
 $game_scheme = game_url_scheme();
 if (!isset($_SESSION['loggedin']) || $_SESSION['loggedin'] == 0)

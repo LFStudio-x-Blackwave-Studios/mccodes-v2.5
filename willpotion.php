@@ -8,12 +8,20 @@ declare(strict_types=1);
  */
 global $userid, $h, $set, $domain, $game_scheme;
 require_once('globals.php');
+// No will potion item is set up yet (staff Basic Settings), so there is nothing to sell
+if ((int) $set['willp_item'] <= 0)
+{
+    echo '<h3>Will Potions</h3>
+    Will potions are not on sale right now. Please check back later.';
+    $h->endpage();
+    exit;
+}
 print
     <<<EOF
 <h3>Will Potions</h3>
 
 Buy will potions today! They restore 100% will.<br />
-<b>Buy One:</b> (\$1)<br />
+<b>Buy One:</b> (1.00 {$set['currcode']})<br />
 <form action="https://www.paypal.com/cgi-bin/webscr" method="post">
 <input type="hidden" name="cmd" value="_xclick" />
 <input type="hidden" name="business" value="{$set['paypal']}" />
@@ -27,13 +35,13 @@ Buy will potions today! They restore 100% will.<br />
 <input type="hidden" name="notify_url"
 	value="{$game_scheme}://{$domain}/ipn_wp.php" />
 <input type="hidden" name="cn" value="Your Player ID" />
-<input type="hidden" name="currency_code" value="USD" />
+<input type="hidden" name="currency_code" value="{$set['currcode']}" />
 <input type="hidden" name="tax" value="0" />
 <input type="image" src="https://www.paypal.com/en_US/i/btn/x-click-but21.gif"
 	border="0" name="submit"
 	alt="Make payments with PayPal - it's fast, free and secure!" />
 </form>
-<b>Buy Five:</b> (\$4.50)<br />
+<b>Buy Five:</b> (4.50 {$set['currcode']})<br />
 <form action="https://www.paypal.com/cgi-bin/webscr" method="post">
 <input type="hidden" name="cmd" value="_xclick" />
 <input type="hidden" name="business" value="{$set['paypal']}" />
@@ -47,7 +55,7 @@ Buy will potions today! They restore 100% will.<br />
 <input type="hidden" name="notify_url"
 	value="{$game_scheme}://{$domain}/ipn_wp.php" />
 <input type="hidden" name="cn" value="Your Player ID" />
-<input type="hidden" name="currency_code" value="USD" />
+<input type="hidden" name="currency_code" value="{$set['currcode']}" />
 <input type="hidden" name="tax" value="0" />
 <input type="image" src="https://www.paypal.com/en_US/i/btn/x-click-but21.gif"
 	border="0" name="submit"

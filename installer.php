@@ -17,7 +17,9 @@ if (file_exists($mcc_root . '/installer.lock'))
     exit;
 }
 const MONO_ON = 1;
+require_once('global_func.php');
 session_name('MCCSID');
+set_session_cookie_params();
 session_start();
 if (!isset($_SESSION['started']))
 {
@@ -725,10 +727,9 @@ if (substr(trim($line), -1, 1) == ';')
     echo 'Writing game configuration...<br />';
     $ins_username =
             $db->escape(htmlentities($adm_username, ENT_QUOTES, 'ISO-8859-1'));
-    $salt = generate_pass_salt();
-    $e_salt = $db->escape($salt);
-    $encpsw = encode_password($adm_pswd, $salt);
-    $e_encpsw = $db->escape($encpsw);
+    // password_hash() carries its own salt, so pass_salt stays empty
+    $e_salt = '';
+    $e_encpsw = $db->escape(hash_user_password($adm_pswd));
     $ins_email = $db->escape($adm_email);
     $IP = $db->escape($_SERVER['REMOTE_ADDR']);
 	$ins_money =

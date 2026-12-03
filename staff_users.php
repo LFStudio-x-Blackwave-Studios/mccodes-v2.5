@@ -241,10 +241,9 @@ function new_user_submit(): void
     $energy = 10 + $level * 2;
     $brave = 3 + $level * 2;
     $hp = 50 + $level * 50;
-    $salt = generate_pass_salt();
-    $e_salt = $db->escape($salt);
-    $encpsw = encode_password($_POST['userpass'], $salt);
-    $e_encpsw = $db->escape($encpsw);
+    // password_hash() carries its own salt, so pass_salt stays empty
+    $e_salt = '';
+    $e_encpsw = $db->escape(hash_user_password($_POST['userpass']));
     $db->query(
             "INSERT INTO `users`
              (`username`, `login_name`, `userpass`, `level`, `money`,

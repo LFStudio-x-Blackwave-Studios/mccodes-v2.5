@@ -26,8 +26,10 @@ if (headers_sent($file, $line)) {
 
 
 
+require_once __DIR__ . '/global_func.php';
 if (session_status() === PHP_SESSION_NONE && !headers_sent()) {
     session_name('MCCSID');
+    set_session_cookie_params();
     session_start();
 }
 
@@ -42,6 +44,7 @@ if (session_status() === PHP_SESSION_ACTIVE) {
         if (!headers_sent()) {
             session_destroy();
             session_name('MCCSID');
+            set_session_cookie_params();
             session_start();
             session_regenerate_id(true);
         }
@@ -65,7 +68,6 @@ if (!defined('MONO_ON')) {
 
 $driver = preg_replace('/[^a-zA-Z0-9_]/', '', (string) ($_CONFIG['driver'] ?? 'mysqli'));
 require __DIR__ . '/class/class_db_' . $driver . '.php';
-require __DIR__ . '/global_func.php';
 
 $db = new database();
 $db->configure(

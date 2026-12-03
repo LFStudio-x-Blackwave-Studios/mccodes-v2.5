@@ -5,6 +5,24 @@ class headers
 {
 
     /**
+     * The player's theme folder. A stored ThemeName that is not a plain folder name, or names
+     * no folder under themes/, falls back to Default. $ir['ThemeName'] is set to the result,
+     * so the CSS link, logo.php and the files it reads all use the checked name.
+     * @return string
+     */
+    public static function theme_folder(): string
+    {
+        global $ir;
+        $name = (string) ($ir['ThemeName'] ?? '');
+        if (!preg_match('/^[A-Za-z0-9_-]{1,50}$/', $name) || !is_dir(__DIR__ . '/themes/' . $name))
+        {
+            $name = 'Default';
+        }
+        $ir['ThemeName'] = $name;
+        return $name;
+    }
+
+    /**
      * @return void
      */
     public function startheaders(): void
@@ -18,6 +36,7 @@ class headers
 EOF;
 global $db,$ir,$userid;
 $db->query("SELECT * FROM users WHERE userid=$userid");
+self::theme_folder();
 echo <<<EOF
 <link href="themes/{$ir['ThemeName']}/{$ir['ThemeName']}.css" type="text/css" rel="stylesheet" />
 <title>{$set['game_name']}</title>
@@ -42,6 +61,7 @@ EOF;
 EOF;
 global $db,$ir,$userid;
 $db->query("SELECT * FROM users WHERE userid=$userid");
+self::theme_folder();
 echo <<<EOF
 <link href="themes/{$ir['ThemeName']}/{$ir['ThemeName']}.css" type="text/css" rel="stylesheet" />
 <title>{$set['game_name']}</title>
@@ -114,7 +134,7 @@ EOF;
         $bgcolor = 'AEAEAE';
 		
 global $db,$set,$fm,$ir,$r;
-$randomise = "themes/$ir[ThemeName]/logo.php";
+$randomise = 'themes/' . self::theme_folder() . '/logo.php';
 include "$randomise";
 
         print

@@ -1,6 +1,18 @@
 <?php
 
 include "globals.php";
+global $set;
+
+// Every change below needs the token from the upload form on preferences.php
+if (!isset($_POST['verf']) || !is_string($_POST['verf'])
+        || !verify_csrf_code('attack_image_upload', stripslashes($_POST['verf']))) {
+    echo "<h3>Error</h3><hr />
+    Your upload has been blocked for your security.<br />
+    Please upload from the form on your images page, soon after opening it.<br />
+    &gt; <a href='preferences.php?action=uploadAvatar'>Try Again</a>";
+    $h->endpage();
+    exit;
+}
 
 // ==========================================
 // CONFIGURATION: File & Folder Size Limits
@@ -113,7 +125,7 @@ if (isset($_FILES["files"]["error"]) && is_array($_FILES["files"]["error"])) {
 
                 if ($ir['guild_points'] <= 5) {
                     $db->query("UPDATE users SET jail = 300 WHERE userid = $userid");
-                    $db->query("UPDATE users SET jail_reason = '5 points was deducted from {$ir['famchoice']}' WHERE userid = $userid");
+                    $db->query("UPDATE users SET jail_reason = '5 points was deducted from " . $db->escape((string) $set['famchoice']) . "' WHERE userid = $userid");
                     $db->query("UPDATE users SET guild_points = 0 WHERE userid = $userid");
                     imagelog_add("{$ir['username']} tried to upload a file called {$db_safe_name} No points for {$ir['guild']} was deducted they are in jail for 30 Minutes");
                     event_add($ir['userid'], "{$ir['username']} You were attempting to upload the file {$db_safe_name} to your images folder this file is not allowed and you were sent to jail");
