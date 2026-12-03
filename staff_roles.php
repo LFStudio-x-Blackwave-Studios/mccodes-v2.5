@@ -69,6 +69,10 @@ class StaffRolesManagement
     {
         $_GET['id'] = array_key_exists('id', $_GET) && is_numeric($_GET['id']) ? (int)$_GET['id'] : null;
         if (array_key_exists('submit', $_POST)) {
+            // Granting or revoking a role needs the token from the form (a forged request could grant admin)
+            if (in_array($_GET['action'] ?? '', ['grant', 'revoke'], true)) {
+                staff_csrf_stdverify('staff_roles_' . $_GET['action'], 'staff_roles.php?action=' . $_GET['action']);
+            }
             $response = match ($_GET['action'] ?? '') {
                 'add' => $this->doUpsertRole(),
                 'edit' => $this->doUpsertRole($_GET['id']),
@@ -334,6 +338,7 @@ class StaffRolesManagement
         echo strtr($template, [
             '{{USER-MENU}}' => $this->renderUserMenuOpts(),
             '{{ROLE-MENU}}' => $this->renderRoleMenuOpts(),
+            '</form>' => request_csrf_html('staff_roles_grant') . '</form>',
         ]);
     }
 
@@ -383,6 +388,7 @@ class StaffRolesManagement
         echo strtr($template, [
             '{{USER-MENU}}' => $this->renderRoledUserMenuOpts(),
             '{{ROLE-MENU}}' => $this->renderRoleMenuOpts(),
+            '</form>' => request_csrf_html('staff_roles_revoke') . '</form>',
         ]);
     }
 

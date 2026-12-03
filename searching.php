@@ -25,6 +25,7 @@ if (($ir['energy'] ?? 0) < 1) {
 function putmap($area) {
   $x = 1;
   $y = 1;
+  $area = htmlspecialchars(rawurlencode((string)$area), ENT_QUOTES);
 
   echo "<br /><br /><table style=\"width: 580px; height: 580px; border-left: solid #333333 1px; border-top: solid #333333 1px; padding: 0px; outline: 0px; margin: 0 auto 0 auto; background: url(images/sareas/$area.jpg);\" cellspacing=\"0\">";
   while ($y <= 10) {
@@ -47,6 +48,25 @@ function putmap($area) {
     $y++;
   }
   echo "</table>";
+}
+
+const OUTCOME_FAILED = "Something went wrong with what you found here. Please tell a member of staff.";
+
+/**
+ * Run a staff-written outcome query. A failure is logged for staff and never shown to the player.
+ */
+function run_outcome_sql(string $sql, int $outcome_id): bool {
+  global $db;
+  if (trim($sql) === '') {
+    return true;
+  }
+  try {
+    $db->query($sql);
+    return true;
+  } catch (Throwable $e) {
+    error_log("searching.php: search outcome {$outcome_id} failed: " . $e->getMessage());
+    return false;
+  }
 }
 
   // PHP 8 Fix: Replaced undefined function mkglobal-style behavior with direct isset checks
@@ -101,7 +121,9 @@ $res = $db->query("SELECT * FROM s_areas WHERE level <= {$ir['level']} AND Locke
     $x = (int)$get_x;
     $y = (int)$get_y;
 
-  if ($x < 0 || $x > 10 || $y < 0 || $y > 10) {
+  // x=0,y=0 only opens the map; a search needs a real square from 1 to 10
+  $map_only = ($x == 0 && $y == 0);
+  if (!$map_only && ($x < 1 || $x > 10 || $y < 1 || $y > 10)) {
     sitemsg("Not Allowed", "searching.php", "Yeah, you're not allowed to travel outside the map.");
   }
 
@@ -127,6 +149,27 @@ $res = $db->query("SELECT * FROM s_areas WHERE level <= {$ir['level']} AND Locke
     die();
   }
 
+  if ($map_only) {
+     // Opening the map shows it and nothing else: no outcome is rolled and no search is used
+     echo "<p style=\"text-align: center;\"><center><table style=\"margin: 0 auto 0 auto; border: solid #333333 1px; padding: 5px;\"><tr><td><p><span style=\"color: #cdecde; width: 300px;\"><center> Click on any area on the map to start your quest</p></center></span></td></tr></table></center></p>";
+     putmap($area);
+     $h->endpage();
+     exit;
+  }
+
+  // Don't use up a search in an area that has nothing to find (the roll below would never end)
+  $has_outcomes = $db->fetch_single($db->query("SELECT COUNT(*) FROM s_outcomes WHERE area = ". sqlesc($area) ." AND chance >= 1"));
+  if (!$has_outcomes) {
+    sitemsg("Error", "searching.php", "There is nothing to find in this area yet.");
+  }
+
+  // Spend the search before rolling, in one conditional statement, so parallel requests
+  // can't use the same search twice. Energy is checked above but not spent, as before.
+  $db->query("UPDATE users SET searches = searches - 1 WHERE userid = ". sqlesc($ir['userid']) ." AND searches > 0");
+  if ($db->affected_rows() < 1) {
+    sitemsg("<center><h3>OOOPS!</h3></center>", "index.php", "Seems you have used all your searches for today come back tomorrow</center>");
+  }
+
   do {
     $rfc = mt_rand(1,1000);
 
@@ -135,25 +178,25 @@ $res = $db->query("SELECT * FROM s_areas WHERE level <= {$ir['level']} AND Locke
   } while(!mysqli_num_rows($res));
   
   $row = mysqli_fetch_assoc($res);
-  
-  if ($x != 0 || $y != 0) {
-     $db->query("UPDATE users SET searches = searches - 1 WHERE userid = ". sqlesc($ir['userid']) ."");
-  }
-  
+
   if ($row['type'] == "neutral") {
      $outcome = "<p style=\"padding: 3px; color: #ffffff\"><fieldset><legend class='legend'><b>Neutral Outcome:</b></legend><p style=\"text-align: center;\"><center><table class=\"table\" style=\"margin: 0 auto 0 auto; border: solid #333333 1px; padding: 5px;\"><tr><td><p><span style=\"color: #333333; width: 300px;\">{$row['outcome']}</p></fieldset></span></tr></td></table></center></p>";
   }
   elseif ($row['type'] == "good") {
 	  global $ir;
     $sqlsyntax = str_replace(":myid:", sqlesc($ir['userid']), $row['sqlsyntax']);
-    $db->query($sqlsyntax) or die($sqlsyntax .": ". mysqli_error($db));
+    if (!run_outcome_sql($sqlsyntax, (int)$row['id'])) {
+      $row['outcome'] = OUTCOME_FAILED;
+    }
     $outcome = "<p style=\"padding: 3px; color: #ccdded\"><fieldset><legend class='legend'><b> Good Outcome:</b></legend><h3><p style=\"text-align: center;\"><center><table class=\"table\" style=\"margin: 0 auto 0 auto; border: solid #333333 1px; padding: 5px;\"><tr><td><p><span style=\"color: #00aa00; width: 300px;\">{$row['outcome']}<br></p></span></tr></td></table></fieldset></center></h3>";
   }
   elseif ($row['type'] == "bad") {
 	  global $ir;
     $sqlsyntax = str_replace(":myid:", sqlesc($ir['userid']), $row['sqlsyntax']);
     $sqlsyntax = str_replace(":time:", time(), $sqlsyntax);
-    $db->query($sqlsyntax) or die($sqlsyntax .": ". mysqli_error($db));
+    if (!run_outcome_sql($sqlsyntax, (int)$row['id'])) {
+      $row['outcome'] = OUTCOME_FAILED;
+    }
     $outcome = "<p style=\"padding: 3px; color: #ff0000\"><fieldset><legend class='legend'><b>Bad Outcome:</b></legend><h3><p style=\"text-align: center;\"><center><table class=\"table\" style=\"margin: 0 auto 0 auto; border: solid #333333 1px; padding: 5px;\"><tr><td><p><span style=\"color: #ff0000; width: 300px;\">{$row['outcome']}</p></span></tr></td></table></fieldset></center></h3>";
   }
   elseif ($row['type'] == "keycode") {
@@ -173,16 +216,9 @@ $res = $db->query("SELECT * FROM s_areas WHERE level <= {$ir['level']} AND Locke
     exit;
   }
 
-  if ($x == 0 && $y == 0) {
-     echo "<p style=\"text-align: center;\"><center><table style=\"margin: 0 auto 0 auto; border: solid #333333 1px; padding: 5px;\"><tr><td><p><span style=\"color: #cdecde; width: 300px;\"><center> Click on any area on the map to start your quest</p></center></span></td></tr></table></center></p>";
-     putmap($area);
-     $h->endpage();
-  }
-  else {
-     echo "<p style=\"text-align: center;\"><center><table style=\"margin: 0 auto 0 auto; border: solid #333333 1px; padding: 5px;\"><tr><td> $outcome</td></tr></table></center></p>";
-     putmap($area);
-     $h->endpage();
-  }
+  echo "<p style=\"text-align: center;\"><center><table style=\"margin: 0 auto 0 auto; border: solid #333333 1px; padding: 5px;\"><tr><td> $outcome</td></tr></table></center></p>";
+  putmap($area);
+  $h->endpage();
 }
 else {
   sitemsg("Not Allowed", "searching.php", "What do you think you are doing?");

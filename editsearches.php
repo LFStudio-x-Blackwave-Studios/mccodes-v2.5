@@ -5,6 +5,13 @@ Searches editor illusions 2010
 */
 
 require_once("sglobals.php");
+// Search area setup is for administrators only (staff-written outcomes run as SQL on every search)
+if (!check_access('administrator')) {
+    echo 'You cannot access this area.
+    <br />&gt; <a href="staff.php">Go Back</a>';
+    $h->endpage();
+    exit;
+}
 
 // Pull database connection into local scope
 global $db;
@@ -51,13 +58,20 @@ if (!$page) {
     if (!$row) {
         $row = ['id' => $id, 'area' => '', 'chance' => '', 'type' => '', 'outcome' => '', 'sqlsyntax' => ''];
     }
+    // Staff-written text goes back into form fields, so escape it
+    foreach (['area', 'chance', 'type', 'outcome', 'sqlsyntax'] as $k) {
+        $row[$k] = htmlspecialchars((string)($row[$k] ?? ''), ENT_QUOTES);
+    }
+    $row['id'] = (int)$row['id'];
+    $csrf = request_csrf_html('staff_editsoutcome');
 
     echo "<p class='heading'>Admin Panel</p>";
     echo "<p class='heading_sm' style='color: #ff0000;'>Editing {$row['area']} Area Outcomes</p>
     <form action='editsearches.php?page=editsearchoutcome' method='post'><table style='border: solid #292929 0px;'>
+    {$csrf}
     <input type='hidden' name='id' value='{$row['id']}' />
     <tr><td><p style='text-align: left; font-weight: bold; margin: 0 0 0 0;'>Area Image Name</p></td></tr><td><input type='text' size='20' name='area' value='{$row['area']}'/></td></tr>
-    <tr><td><p style='text-align: left; font-weight: bold; margin: 0 0 0 0;'>Relative Chance:</p></td></tr><td><input type='number' size='20' name='chance' value='{$row['chance']}'/></td></tr>
+    <tr><td><p style='text-align: left; font-weight: bold; margin: 0 0 0 0;'>Chance (1 to 1000, a higher chance comes up more often):</p></td></tr><td><input type='number' size='20' name='chance' value='{$row['chance']}'/></td></tr>
     <tr><td><p style='text-align: left; font-weight: bold; margin: 0 0 0 0;'>Search type:</p></td></tr><td><select name='type' type='dropdown'>
 	<option>{$row['type']}</option>
     			<option>good</option>
@@ -71,11 +85,12 @@ if (!$page) {
     <tr><td></td></tr><td><p style='text-align: left; margin: 0 0 0 0;'><input type='submit' value='Edit Outcome' /><a href='editsearches.php'> Return to Choice Page</a></p></td></tr></table></form>";
  
 } elseif ($page == "editsearchoutcome") {
+    staff_csrf_stdverify('staff_editsoutcome', 'editsearches.php');
 
     $id = (int)($_POST['id'] ?? 0);
     
     $area      = $_POST['area'] ?? '';
-    $chance    = $_POST['chance'] ?? '';
+    $chance    = (int)($_POST['chance'] ?? 0);
     $type      = $_POST['type'] ?? '';
     $outcome   = $_POST['outcome'] ?? '';
     $sqlsyntax = $_POST['sqlsyntax'] ?? '';
@@ -97,20 +112,18 @@ if (!$page) {
     // If $db->escape doesn't exist on your specific engine fork, we use real_escape_string
     if (method_exists($db, 'escape')) {
         $area      = $db->escape($area);
-        $chance    = $db->escape($chance);
         $type      = $db->escape($type);
         $outcome   = $db->escape($outcome);
         $sqlsyntax = $db->escape($sqlsyntax);
     } else {
         $area      = $db->real_escape_string($area);
-        $chance    = $db->real_escape_string($chance);
         $type      = $db->real_escape_string($type);
         $outcome   = $db->real_escape_string($outcome);
         $sqlsyntax = $db->real_escape_string($sqlsyntax);
     }
     
     // PHP 8 Fix: Reinserted precise surrounding single quotes around the parsed text strings inside the SQL command
-    $db->query("UPDATE s_outcomes SET area = '{$area}', chance = '{$chance}', type = '{$type}', outcome = '{$outcome}', sqlsyntax = '{$sqlsyntax}' WHERE id = {$id}");
+    $db->query("UPDATE s_outcomes SET area = '{$area}', chance = {$chance}, type = '{$type}', outcome = '{$outcome}', sqlsyntax = '{$sqlsyntax}' WHERE id = {$id}");
     
     sitemsg("Admin Panel", "editsearches.php", "Outcome Edited Successfully");
     

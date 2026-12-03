@@ -5,6 +5,13 @@ Searches editor illusions 2026
 */
 
 require_once("sglobals.php");
+// Search area setup is for administrators only (staff-written outcomes run as SQL on every search)
+if (!check_access('administrator')) {
+    echo 'You cannot access this area.
+    <br />&gt; <a href="staff.php">Go Back</a>';
+    $h->endpage();
+    exit;
+}
 global $db, $h, $ir;
 
 //$menuhide = 1;
@@ -33,11 +40,14 @@ elseif ($page === "startoutcomeedit") {
   
   // PHP 8+ Fix: Upgraded legacy mysql_query to native framework OOP database query
   $res = $db->query("SELECT url, display, display_name, level, description, Locked FROM s_areas WHERE id = $id") or die($db->error ?? 'Query Failed');
-  $row = $res->fetch_array();
+  $row = $res->fetch_array() ?: ['display_name' => '', 'Locked' => 'Locked'];
+  $row['display_name'] = htmlspecialchars((string)$row['display_name'], ENT_QUOTES);
+  $row['Locked'] = htmlspecialchars((string)$row['Locked'], ENT_QUOTES);
 
   echo "<p class=\"heading\">Admin Panel</p>";
   echo "<p class=\"heading_sm\" style=\"color: #ff0000;\">Editing {$row['display_name']} Search Area</p>
   <form action=\"editsearching.php?page=editsearchoutcome\" method=\"post\"><table style=\"border: solid #292929 0px;\">
+  ".request_csrf_html('staff_editsarea')."
    <input type='hidden' name='id' value='{$id}' />
   <tr><td><p style=\"text-align: left; font-weight: bold; margin: 0 0 0 0;\">Area Name</p></td></tr><td><input type=\"text\" size=\"20\" name=\"display_name\" value=\"".htmlspecialchars($row['display_name'] ?? '')."\" ></td></tr>
   <tr><td><p style=\"text-align: left; font-weight: bold; margin: 0 0 0 0;\">Area URL:</p></td></tr><tr><td><input type=\"text\" size=\"20\" name=\"url\" value=\"".htmlspecialchars($row['url'] ?? '')."\"></td></tr>
@@ -66,12 +76,13 @@ echo"
   $h->endpage();
 }
 elseif ($page === "editsearchoutcome") {
+  staff_csrf_stdverify('staff_editsarea', 'editsearching.php');
   // PHP 8+ Fix: Gather explicitly structured array properties from $_POST
   $id           = intval($_POST['id'] ?? 0);
   $url          = trim($_POST['url'] ?? '');
   $display      = trim($_POST['display'] ?? '');
   $display_name = trim($_POST['display_name'] ?? '');
-  $level        = trim($_POST['level'] ?? '');
+  $level        = (int)($_POST['level'] ?? 0);
   $description  = trim($_POST['description'] ?? '');
   $Locked       = trim($_POST['Locked'] ?? '');
 
@@ -102,22 +113,20 @@ if (method_exists($db, 'escape')) {
         $url      = $db->escape($url);
         $display    = $db->escape($display);
         $name      = $db->escape($display_name);
-        $level   = $db->escape($level);
 		$desc   = $db->escape($description);
         $Locked = $db->escape($Locked);
     } else {
         $url      = $db->real_escape_string($url);
         $display    = $db->real_escape_string($display);
         $name      = $db->real_escape_string($display_name);
-        $level   = $db->real_escape_string($level);
 		$desc   = $db->real_escape_string($description);
         $Locked = $db->real_escape_string($Locked);
     }
 	
-$db->query("UPDATE s_areas SET url = '{$url}', display = '{$display}', display_name = '{$name}', level = '{$level}', description = '{$desc}', Locked = '{$Locked}' WHERE id = {$id}") 
+$db->query("UPDATE s_areas SET url = '{$url}', display = '{$display}', display_name = '{$name}', level = {$level}, description = '{$desc}', Locked = '{$Locked}' WHERE id = {$id}") 
     or die($db->error ?? 'Query Failed');
     
-  echo"<h1><center>{$name} Edited successfully</h1><br><br><br>
+  echo"<h1><center>".htmlspecialchars($display_name)." Edited successfully</h1><br><br><br>
   <a href='editsearching.php'> Return to Editing Page</a>";
   $h->endpage();
 }

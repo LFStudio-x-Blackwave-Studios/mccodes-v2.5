@@ -3,6 +3,13 @@
 //   illusions 2026		  //
 //////////////////////////*/
 require_once("sglobals.php");
+// Search area setup is for administrators only (staff-written outcomes run as SQL on every search)
+if (!check_access('administrator')) {
+    echo 'You cannot access this area.
+    <br />&gt; <a href="staff.php">Go Back</a>';
+    $h->endpage();
+    exit;
+}
 
 global $db, $h; // Ensure global game classes are accessible
 
@@ -42,6 +49,7 @@ while ($row = $res->fetch_array()) {
         $i = 0;
     }
     
+    $row = array_map(fn($v) => htmlspecialchars((string)$v, ENT_QUOTES), $row);
     // PHP 8+ Fix: Wrapped array outputs in curly braces and string tokens
     echo "<tr style=\"background-color: $bg;\"><td><p style=\"margin: 0 0 0 0;\">{$row['id']}</p></td>
     <td><p style=\"margin: 0 0 0 0;\">{$row['area']}</p></td>

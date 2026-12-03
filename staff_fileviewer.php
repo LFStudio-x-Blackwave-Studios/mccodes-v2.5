@@ -1,5 +1,12 @@
 <?PHP
 include"sglobals.php";
+// Lists every script in the game folder, so administrators only
+if (!check_access('administrator')) {
+    echo 'You cannot access this area.
+    <br />&gt; <a href="staff.php">Go Back</a>';
+    $h->endpage();
+    exit;
+}
 echo"<center><h1>Work files on your system</h1>";
 echo"<br/><br/>workable file names click on file name to view it<br /><br />";
 foreach (glob("*.php") as $filename) {

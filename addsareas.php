@@ -6,6 +6,13 @@
 */
 
 require_once("sglobals.php");
+// Search area setup is for administrators only (staff-written outcomes run as SQL on every search)
+if (!check_access('administrator')) {
+    echo 'You cannot access this area.
+    <br />&gt; <a href="staff.php">Go Back</a>';
+    $h->endpage();
+    exit;
+}
 global $db, $ir, $h;
 
 // PHP 8+ Fix: Safe check for $_GET parameters to prevent 'Undefined array key' warnings
@@ -14,7 +21,7 @@ $page = $_GET['page'] ?? '';
 if (!$page) {
 
  echo "<p class=\"heading_sm\" style=\"color: #ff0000;\">Add Search Area</p><br><a href=\"createsearchareas.php\" target=\"_blank\">[ CREATE SEARCH AREA HELP LIST ]</a><br>Opens New Page<br>
-  <form action=\"addsareas.php?page=addsearcharea\" method=\"post\"><table style=\"border: solid #292929 0px;\">
+  <form action=\"addsareas.php?page=addsearcharea\" method=\"post\">".request_csrf_html('staff_addsarea')."<table style=\"border: solid #292929 0px;\">
   <tr><td><p style=\"text-align: left; font-weight: bold; margin: 0 0 0 0;\"><br><br>Area Name: <small>Keep the name short Example <font color=blue>Highlander</font></small></p></td></tr><td><input type=\"text\" size=\"20\" name=\"display_name\"></td></tr>
     <tr><td><p style=\"text-align: left; font-weight: bold; margin: 0 0 0 0;\"><br>Area URL: <small>This name should also be the same as the <font color=blue>Image Url</font> but without the .jpg extension</small></p></td></tr><td><input type=\"text\" size=\"20\" name=\"url\" /></td></tr>
 	<tr><td><p style=\"text-align: left; font-weight: bold; margin: 0 0 0 0;\"><br>Area Level:<small> Level 1 all users can see the map, Level 5 anyone below that level cant see that map and so on.</small><br></p></td></tr><td><input type=\"number\" size=\"20\" name=\"level\" /></td></tr>
@@ -30,7 +37,8 @@ if (!$page) {
   $h->endpage();
 
 } elseif ($page === "addsearcharea") {
-    
+    staff_csrf_stdverify('staff_addsarea', 'addsareas.php');
+
     // PHP 8+ Fix: Replaced obsolete 'mkglobal' assignment pattern with direct $_POST checks 
     $url          = trim($_POST['url'] ?? '');
     $display      = trim($_POST['display'] ?? '');

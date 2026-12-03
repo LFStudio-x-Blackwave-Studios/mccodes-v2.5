@@ -4,6 +4,13 @@
 //////////////////////////*/
 
 require_once("sglobals.php");
+// Search area setup is for administrators only (staff-written outcomes run as SQL on every search)
+if (!check_access('administrator')) {
+    echo 'You cannot access this area.
+    <br />&gt; <a href="staff.php">Go Back</a>';
+    $h->endpage();
+    exit;
+}
 
 global $db, $r, $ir, $usrid, $h;
 echo "<p class=\"heading\">Search Area Outcome List</p>";
@@ -30,11 +37,8 @@ echo "<table style=\"margin: 0 auto 0 auto; border: solid #292929 0px; width: 50
 <td><p style=\"margin: 0 0 0 0; font-weight: bold; color: #ffffff;\">Description</p></td>
 <td><p style=\"margin: 0 0 0 0; font-weight: bold; color: #ffffff;\">Access</p></td>";
 
-if ($ir['user_level'] == 2) {
-    echo "<td><p style=\"margin: 0 0 0 0; font-weight: bold; color: #ffffff;\">Action</p></td></tr>";
-} else {
-    echo "</tr>";
-}
+// The page is administrator-only (checked above), so the edit links always show
+echo "<td><p style=\"margin: 0 0 0 0; font-weight: bold; color: #ffffff;\">Action</p></td></tr>";
 
 // PHP 8+ Fix: Initialize variable to avoid undefined variable Fatal Errors
 $i = 0; 
@@ -48,6 +52,7 @@ while ($row = $res->fetch_array()) {
         $i = 0;
     }
     
+    $row = array_map(fn($v) => htmlspecialchars((string)$v, ENT_QUOTES), $row);
     // PHP 8+ Fix: Encased complex array structures inside strings with curly braces and proper quotes
     echo "<tr style=\"background-color: $bg;\"><td><p style=\"margin: 0 0 0 0;\">{$row['id']}</p></td>
     <td><p style=\"margin: 0 0 0 0;\">{$row['url']}</p></td>
@@ -57,9 +62,7 @@ while ($row = $res->fetch_array()) {
     <td><p style=\"margin: 0 0 0 0;\">{$row['description']}</p></td>
     <td><p style=\"margin: 0 0 0 0;\">{$row['Locked']}</p></td>";
     
-    if ($ir['user_level'] == 2) {
-        echo "<td><p style=\"margin: 0 0 0 0;\"><form action=\"editsearching.php?page=startoutcomeedit\" method=\"post\" target=\"blank\"><input type=\"hidden\" size=\"20\" name=\"id\" value=\"{$row['id']}\"/><input type=\"submit\" value=\"Edit\" /></form></p></td></tr>";
-    }
+    echo "<td><p style=\"margin: 0 0 0 0;\"><form action=\"editsearching.php?page=startoutcomeedit\" method=\"post\" target=\"blank\"><input type=\"hidden\" size=\"20\" name=\"id\" value=\"{$row['id']}\"/><input type=\"submit\" value=\"Edit\" /></form></p></td></tr>";
 }
 echo "</table>$pagerbottom";
 $h->endpage();

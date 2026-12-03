@@ -6,6 +6,13 @@
 */
 
 require_once("sglobals.php");
+// Search area setup is for administrators only (staff-written outcomes run as SQL on every search)
+if (!check_access('administrator')) {
+    echo 'You cannot access this area.
+    <br />&gt; <a href="staff.php">Go Back</a>';
+    $h->endpage();
+    exit;
+}
 
 // PHP 8 Fix: Ensure connection variables exist from globals
 global $db, $ir, $h; 
@@ -19,10 +26,10 @@ if (!$page) {
 	<a href=\"outcomehelp.php\" target=\"_blank\">[ OUTCOME HELP LIST AND OTHER INFORMATION ]</a>";
 
     echo "<p class=\"heading_sm\" style=\"color: #ff0000;\">Add Search Area Outcomes</p>
-    <form action=\"addsoutcomes.php?page=addsearchoutcome\" method=\"post\"><table style=\"border: solid #292929 0px;\">
+    <form action=\"addsoutcomes.php?page=addsearchoutcome\" method=\"post\">".request_csrf_html('staff_addsoutcome')."<table style=\"border: solid #292929 0px;\">
     <tr><td><p style=\"text-align: left; font-weight: bold; margin: 0 0 0 0;\">Area Image Name</p><br>This is the name you gave your Map image when you set up the area dont include the .jpg or .png or other extension</td></tr><td><input type=\"text\" size=\"20\" name=\"area\" /><br></td></tr>
-    <tr><td><p style=\"text-align: left; font-weight: bold; margin: 0 0 0 0;\">Relative Chance:</p></td></tr><td><input type=\"text\" size=\"20\" name=\"chance\" /><br>
-	<br>Relative chance is how fast an Item in the areas can be found so if its cheap add about 50 chance if you want to make it hard as hell to find make it 1000</small></td></tr>
+    <tr><td><p style=\"text-align: left; font-weight: bold; margin: 0 0 0 0;\">Chance (1 to 1000):</p></td></tr><td><input type=\"text\" size=\"20\" name=\"chance\" /><br>
+	<br><small>Each search draws a number from 1 to 1000. Only outcomes whose chance is at least that number can happen, and one of those is picked at random. So a higher chance means the outcome comes up more often: 1000 can happen on any search, 50 only on about 1 search in 20. Use a low number for something rare.</small></td></tr>
     <tr><td><p style=\"text-align: left; font-weight: bold; margin: 0 0 0 0;\"><br><br>Area Outcome Type</td></tr> 
     <tr><td><p style=\"text-align: left; font-weight: bold; margin: 0 0 0 0;\"> <select name=\"type\">
     <option value=\"good\">GOOD OUTCOME</option>
@@ -36,7 +43,8 @@ if (!$page) {
     $h->endpage();
 
 } elseif ($page === "addsearchoutcome") {
-    
+    staff_csrf_stdverify('staff_addsoutcome', 'addsoutcomes.php');
+
     // PHP 8 Fix: extract and sanitize the variables from $_POST instead.
     $area      = trim($_POST['area'] ?? '');
     $chance    = (int)($_POST['chance'] ?? 0); // Cast to int for safety

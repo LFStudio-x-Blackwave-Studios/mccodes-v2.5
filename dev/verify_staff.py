@@ -36,7 +36,7 @@ def _():
     sql(f"delete from users_roles where userid={T}")
     st, b = A.get("staff_roles.php?action=grant"); clean(b, "grant form")
     assert f"value=\"{T}\"" in b or f"value='{T}'" in b, "player not in the user menu"
-    st, b = A.post("staff_roles.php?action=grant", {"user": T, "role": ROLE, "submit": ""}); clean(b, "grant")
+    st, b = A.submit("staff_roles.php?action=grant", "action=grant", submit=("submit", ""), user=T, role=ROLE); clean(b, "grant")
     r = one(f"select staff_role from users_roles where userid={T}")
     assert r and int(r["staff_role"]) == ROLE, f"users_roles {r}: {body(b)}"
     st, b = ST.get("staff_logs.php?action=stafflogs"); clean(b, "logs as assistant")
@@ -49,7 +49,7 @@ def _():
 def _():
     if not one(f"select id from users_roles where userid={T} and staff_role={ROLE}"):
         sql(f"insert into users_roles (userid, staff_role) values ({T}, {ROLE})")
-    st, b = A.post("staff_roles.php?action=revoke", {"user": T, "role": ROLE, "submit": ""}); clean(b, "revoke")
+    st, b = A.submit("staff_roles.php?action=revoke", "action=revoke", submit=("submit", ""), user=T, role=ROLE); clean(b, "revoke")
     assert not one(f"select id from users_roles where userid={T}"), f"row still there: {body(b)}"
     st, b = ST.get("staff_logs.php?action=stafflogs")
     assert "This page cannot be accessed" in b, body(b)
@@ -57,7 +57,7 @@ def _():
 
 # ---------------------------------------------------------------- punishments
 
-@steps("punishments: mail ban through staff_punit.php", known="K33")
+@steps("punishments: mail ban through staff_punit.php (K33)")
 def _():
     unpunish()
     st, b = A.submit("staff_punit.php?action=mailform", "mailsub", user=T, days=2, reason="Spam")
@@ -91,14 +91,14 @@ def _():
     assert "forum banned" in b, body(b)
     return "forumban 1, forums.php says banned"
 
-@steps("punishments: the daily tick counts a forum ban down", known="K32")
+@steps("punishments: the daily tick counts a forum ban down (K32)")
 def _():
     unpunish()
     setu("forumban=1", T)
     day_tick()
     fb = int(U("forumban", T))
     setu("forumban=0", T)
-    assert fb == 0, f"forumban still {fb} after a day; nothing ever lowers it"
+    assert fb == 0, f"forumban still {fb} after a day"
     return "forumban 1->0"
 
 @steps("punishments: federal jail through staff_punit.php locks the player out")
