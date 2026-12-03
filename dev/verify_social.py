@@ -402,14 +402,15 @@ def _():
     assert "You find 10 coins" in b and m1 == m0 + 10 and s1 == s0 - 1, f"money {m0}->{m1}, searches {s0}->{s1}: {body(b)}"
     return f"money +10, searches {s0}->{s1}"
 
-@steps("search areas: opening the area map (x=0,y=0) doesn't hand out an outcome for free", known="K25")
+@steps("search areas: opening the area map (x=0,y=0) doesn't hand out an outcome for free (K25)")
 def _():
     setu("searches=25, energy=maxenergy, jail=0, hospital=0", P2)
     m0, s0 = int(U("money", P2)), int(U("searches", P2))
     st, b = S2.get(f"searching.php?area={AREA}&x=0&y=0"); clean(b, "area map")
     m1, s1 = int(U("money", P2)), int(U("searches", P2))
-    assert m1 == m0, f"just opening the map ran the outcome: money {m0}->{m1}, searches {s0}->{s1}"
-    return "no change"
+    assert m1 == m0 and s1 == s0, f"just opening the map ran the outcome: money {m0}->{m1}, searches {s0}->{s1}"
+    assert "Click on any area on the map" in b, body(b)
+    return "map shown, money and searches unchanged"
 
 @steps("search areas: no searches left is refused")
 def _():
@@ -453,7 +454,7 @@ def _():
 
 TH = f"Th{RUN}"
 
-@steps("themes: staff creates a theme with staff_themecreator.php (row and folders)", known="K26" if STRICT else None)
+@steps("themes: staff creates a theme with staff_themecreator.php (row and folders) (K26)")
 def _():
     st, b = A.submit("staff_themecreator.php?action=newtheme", "newthemesub", ThemeTITLE=f"Test {RUN}", ThemeDATA=TH, ThemeLOCK="No", FolderName=TH)
     clean(b, "newthemesub")
@@ -471,7 +472,7 @@ def _():
     assert rc == 0, f"themes/{TH}/{TH}.css missing: {out.strip()}"
     return out.strip()
 
-@steps("themes: a player can use a theme made with the theme creator", known="K27")
+@steps("themes: a player can use a theme made with the theme creator (K27)")
 def _():
     if not one(f"select ThemeID from theme where ThemeDATA='{TH}'"):
         raise Skip("theme not created")

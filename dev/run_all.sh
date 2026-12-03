@@ -21,7 +21,7 @@ python3 -I verify_seed.py
 for v in verify_accounts.py verify_social.py verify_economy.py verify_staff.py verify_crons.py; do
   [ -f "$v" ] && python3 -I "$v" || true
 done
-# Security regression checks (docs/security-fixes/). Each writes out/verify-sec_<group>.json.
+# Security regression checks (docs/security-fixes/<group>.md). Each writes out/verify-sec_<group>.json.
 for v in verify_sec_*.py; do
   [ -f "$v" ] && python3 -I "$v" || true
 done

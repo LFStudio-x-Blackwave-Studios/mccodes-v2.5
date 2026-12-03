@@ -6,6 +6,13 @@
 */
 
 require_once("sglobals.php");
+// Search area setup is for administrators only (staff-written outcomes run as SQL on every search)
+if (!check_access('administrator')) {
+    echo 'You cannot access this area.
+    <br />&gt; <a href="staff.php">Go Back</a>';
+    $h->endpage();
+    exit;
+}
 
 
   echo "<p class=\"heading\">CREATING NEW SEARCH AREAS HELP!</p>";

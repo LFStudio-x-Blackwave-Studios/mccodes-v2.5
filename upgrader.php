@@ -9,6 +9,26 @@ declare(strict_types=1);
 
 include "sglobals.php";
 include "config.php";
+if (!check_access('administrator')) {
+    echo 'You cannot access this area.
+    <br />&gt; <a href="staff.php">Go Back</a>';
+    $h->endpage();
+    exit;
+}
+
+/**
+ * The .sql files in upgrade/, by name without the extension. Only these can be run.
+ * @return string[]
+ */
+function upgrade_sql_files(): array
+{
+    $names = [];
+    foreach (glob(__DIR__ . '/upgrade/*.sql') ?: [] as $file) {
+        $names[] = basename($file, '.sql');
+    }
+    sort($names);
+    return $names;
+}
 ?>
 <html>
 <style>
@@ -82,6 +102,7 @@ function config(): void
     echo "
     <h3>Upgrader/Updater Dbase Connection:</h3>
     <form action='upgrader.php?code=install' method='post'>
+    " . request_csrf_html('staff_upgrader') . "
     <table width='75%' class='table' cellspacing='1' cellpadding='1' align='center'>
     		<tr>
     			<th colspan='2'>Database Config for Upgrades</th>
@@ -117,8 +138,13 @@ function config(): void
     			</td>
     			<td><input type='text' id='even' name='database' id='even' value='' /></td>
     		</tr>
-			<td align='center'><b>SQL file name to use</b><br />This will be in the Upgrade folder<br/> Do not add the <b>.sql</b> at the end</td>
-	<td><input type='text' name='sqlname' id='odd' value=''/></td>
+			<td align='center'><b>SQL file name to use</b><br />This will be in the Upgrade folder</td>
+	<td><select name='sqlname' id='odd'>";
+    foreach (upgrade_sql_files() as $name) {
+        $name = htmlspecialchars($name, ENT_QUOTES);
+        echo "<option value='{$name}'>{$name}.sql</option>";
+    }
+    echo "</select></td>
 		</tr>
 	
 	<th colspan='2'><br>";
@@ -131,7 +157,7 @@ if ($handle = opendir('./upgrade/')) {
         if ($entry === '.' || $entry === '..') {
             continue;
         }
-        echo "<br><font color=green>$entry\n</font>";
+        echo "<br><font color=green>" . htmlspecialchars($entry) . "\n</font>";
     }
 
     closedir($handle);
@@ -167,6 +193,7 @@ function gpc_cleanup($text): string
 
 function install(): void
 {
+    staff_csrf_stdverify('staff_upgrader', 'upgrader.php?code=config');
     menuprint('sql');
    
     $db_hostname =
@@ -197,9 +224,15 @@ function install(): void
     {
         $errors[] = 'Invalid database driver specified';
     }
-	if (empty($_POST['sqlname']))
+	$sqlname = is_string($_POST['sqlname'] ?? null) ? $_POST['sqlname'] : '';
+	if ($sqlname === '')
     {
         $errors[] = 'No SQL name was Given';
+    }
+    elseif (!in_array($sqlname, upgrade_sql_files(), true))
+    {
+        // Only a file that is in the upgrade folder, by its exact name
+        $errors[] = 'That SQL file is not in the upgrade folder';
     }
 	
    
@@ -238,7 +271,7 @@ global $db, $h;
     echo '<h1><font=green> Congrats Database has been updated</font></h1><br />';
 	
     
-	$filename = "./upgrade/{$_POST['sqlname']}.sql";	
+	$filename = __DIR__ . "/upgrade/{$sqlname}.sql";
 $templine = '';
 // Read in entire file
 $lines = file($filename);
@@ -262,7 +295,7 @@ if (substr(trim($line), -1, 1) == ';')
     $templine = '';
 }
 }
-    echo "<b>...All tasks Completed <font color=green>{$_POST['sqlname']}.sql</font> was added to your database</b><br />";
+    echo "<b>...All tasks Completed <font color=green>" . htmlspecialchars($sqlname) . ".sql</font> was added to your database</b><br />";
 	$h->endpage();
 }
 

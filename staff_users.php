@@ -513,6 +513,14 @@ function edit_user_sub(): void
     $_POST['forumban'] =
             (isset($_POST['forumban']) && is_numeric($_POST['forumban']))
                     ? abs(intval($_POST['forumban'])) : 0;
+    // guild is a varchar(20) shown on the player's pages; guild_points is a number
+    $_POST['guild'] =
+            isset($_POST['guild']) && is_string($_POST['guild'])
+                    ? $db->escape(mb_substr(strip_tags(stripslashes($_POST['guild'])), 0, 20))
+                    : '';
+    $_POST['guild_points'] =
+            (isset($_POST['guild_points']) && is_numeric($_POST['guild_points']))
+                    ? (int)$_POST['guild_points'] : 0;
     $_POST['fb_reason'] =
             (isset($_POST['fb_reason'])
                     && (strlen($_POST['fb_reason']) <= 500))
@@ -641,7 +649,7 @@ function edit_user_sub(): void
              `login_name` = '{$_POST['login_name']}',
              `will` = $will, `maxwill` = $maxwill,
 			 `guild`= '{$_POST['guild']}',
-			 `guild_points` = '{$_POST['guild_points']}'
+			 `guild_points` = {$_POST['guild_points']}
     		 WHERE `userid` = {$_POST['userid']}");
     $db->query(
             "UPDATE `userstats`
