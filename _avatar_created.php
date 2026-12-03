@@ -5,10 +5,19 @@ if (ob_get_length()) {
 }
 
 // 1. Safely fetch and sanitise GET parameters using the Null Coalescing Operator (??)
-$name   = stripslashes($_GET['name'] ?? 'Avatar');
-$size   = (float)($_GET['size'] ?? 40.0); // Cast to float for PHP 8 GD compatibility
-//$font   = 'avatars/fonts/' . stripslashes($_GET['font'] ?? 'default') . '.ttf';
-$font = __DIR__ . '/avatars/fonts/' . stripslashes($_GET['font'] ?? 'default') . '.ttf';
+$name   = stripslashes(is_string($_GET['name'] ?? null) ? $_GET['name'] : 'Avatar');
+// Cap the text: no username is longer than this
+$name   = mb_substr($name, 0, 32);
+$size   = (float)(is_string($_GET['size'] ?? null) ? $_GET['size'] : 40.0); // Cast to float for PHP 8 GD compatibility
+// The form offers 4-30; anything outside a sane range is clamped
+$size   = max(4.0, min(60.0, $size));
+// Only the fonts that ship in avatars/fonts (01, 02, ...) can be picked; anything else uses 01
+$fonts = [];
+foreach (glob(__DIR__ . '/avatars/fonts/*.[tT][tT][fF]') ?: [] as $fontfile) {
+    $fonts[pathinfo($fontfile, PATHINFO_FILENAME)] = $fontfile;
+}
+$fontname = is_string($_GET['font'] ?? null) ? $_GET['font'] : '01';
+$font = $fonts[$fontname] ?? ($fonts['01'] ?? '');
 
 
 // Font color array with fallback defaults (Black)

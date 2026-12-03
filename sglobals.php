@@ -48,6 +48,8 @@ if (!isset($_SESSION['started']))
     $_SESSION['started'] = true;
 }
 ob_start();
+require_once __DIR__ . '/lib/basic_error_handler.php';
+set_exception_handler('error_exception');
 $domain = determine_game_urlbase();
 $game_scheme = game_url_scheme();
 if (!isset($_SESSION['loggedin']) || $_SESSION['loggedin'] == 0)

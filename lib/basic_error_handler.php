@@ -57,14 +57,39 @@ function error_critical($human_error, $debug_error, $action): void
     }
     else
     {
+        // Players see the short message only (as in v2); the file and line go to the log (M4)
+        if ($debug_error !== '')
+        {
+            error_log(strip_tags($human_error . ' ' . $debug_error));
+        }
         echo 'A critical error has occurred, and this page cannot be displayed. '
                 . 'Please try again later.';
         if (!empty($human_error))
         {
-            echo '<br />' . $debug_error;
+            echo '<br />' . $human_error;
         }
     }
     exit;
+}
+
+/**
+ * Uncaught exceptions and errors (a failed query, for example) are logged in
+ * full and the player gets the generic error page: no SQL, path or stack trace (M4).
+ * @param Throwable $e
+ * @return void
+ */
+function error_exception(Throwable $e): void
+{
+    error_log('Uncaught ' . get_class($e) . ': ' . $e->getMessage() . ' in '
+            . $e->getFile() . ':' . $e->getLine() . "\n" . $e->getTraceAsString());
+    while (ob_get_level() > 1)
+    {
+        ob_end_clean();
+    }
+    error_critical('',
+            DEBUG ? htmlspecialchars(get_class($e) . ': ' . $e->getMessage() . ' in '
+                    . $e->getFile() . ':' . $e->getLine()) : '',
+            'Execution stopped.');
 }
 
 /**

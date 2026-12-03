@@ -7,3 +7,6 @@ RUN apt-get update && apt-get install -y --no-install-recommends libpng-dev libj
  && rm -rf /var/lib/apt/lists/*
 # Show every notice/warning so the verification pass sees them
 RUN { echo 'error_reporting=E_ALL'; echo 'display_errors=On'; echo 'log_errors=On'; echo 'error_log=/var/log/apache2/php_errors.log'; } > /usr/local/etc/php/conf.d/zz-mcc-debug.ini
+# Honour the game's .htaccess files, as cPanel-style hosting does (they keep sql/, upgrade/ and similar off the web)
+RUN printf '<Directory /var/www/html>\n    AllowOverride All\n</Directory>\n' > /etc/apache2/conf-available/zz-mcc-htaccess.conf \
+ && a2enconf zz-mcc-htaccess

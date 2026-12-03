@@ -30,6 +30,13 @@ else
 {
     echo '<h3>Jail Gym</h3><hr />';
 }
+if (isset($_POST['stat']) && $_POST['amnt']
+        && (!isset($_POST['verf']) || !is_string($_POST['verf'])
+            || !verify_csrf_code('gym', $_POST['verf'])))
+{
+    echo 'Your training was blocked for your security. Please try again.<hr />';
+    unset($_POST['stat']);
+}
 if (isset($_POST['stat']) && $_POST['amnt'])
 {
     if (!isset($statnames[$_POST['stat']]))
@@ -106,6 +113,7 @@ $ir['labrank'] = get_rank($ir['labour'], 'labour');
 echo "Choose the stat you want to train and the times you want to train it.<br />
 You can train up to {$ir['energy']} times.<hr />
 <form action='gym.php' method='post'>
+" . request_csrf_html('gym') . "
 Stat: <select type='dropdown' name='stat'>
 <option style='color:red;' value='Strength'>Strength (Have {$ir['strength']}, Ranked {$ir['strank']})
 <option style='color:blue;' value='Agility'>Agility (Have {$ir['agility']}, Ranked {$ir['agirank']})

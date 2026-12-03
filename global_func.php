@@ -1221,21 +1221,18 @@ function get_filesize_remote(string $url): int
     {
         return 0; // no file
     }
-    $is_ssl = false;
-    /** @noinspection HttpUrlsUsage */
-    if (str_starts_with($url, 'http://'))
-    {
-        $port = 80;
-    }
-    elseif (str_starts_with($url, 'https://') && extension_loaded('openssl'))
-    {
-        $port = 443;
-        $is_ssl = true;
-    }
-    else
+    // https only, and only to a public address (no private, loopback,
+    // link-local or reserved hosts), on the standard port
+    if (!str_starts_with($url, 'https://') || !extension_loaded('openssl'))
     {
         return 0; // bad protocol
     }
+    $ip = remote_url_public_ip($url);
+    if ($ip === null)
+    {
+        return 0;
+    }
+    $port = 443;
     // Break up url
     $url_parts = explode('/', $url);
     $host = $url_parts[2];
@@ -1243,27 +1240,32 @@ function get_filesize_remote(string $url): int
     unset($url_parts[1]);
     unset($url_parts[0]);
     $path = '/' . implode('/', $url_parts);
-    if (str_contains($host, ':'))
+    if (str_contains($host, ':') && !str_starts_with($host, '['))
     {
         $host_parts = explode(':', $host);
-        if (count($host_parts) == 2 && ctype_digit($host_parts[1]))
+        if (count($host_parts) == 2 && $host_parts[1] === '443')
         {
-            $port = (int) $host_parts[1];
             $host = $host_parts[0];
         }
         else
         {
-            return 0; // malformed host
+            return 0; // malformed host or another port
         }
     }
+    $path = str_replace(["\r", "\n", ' '], ['', '', '%20'], $path);
     $request =
             "HEAD {$path} HTTP/1.1\r\n" . "Host: {$host}\r\n"
                     . "Connection: Close\r\n\r\n";
-    $fh = fsockopen(($is_ssl ? 'ssl://' : '') . $host, $port);
+    // Connect to the address that was checked, not a fresh lookup of the name
+    $ctx = stream_context_create(['ssl' => ['peer_name' => trim($host, '[]'), 'SNI_enabled' => true]]);
+    $target = str_contains($ip, ':') ? "[{$ip}]" : $ip;
+    $fh = @stream_socket_client("ssl://{$target}:{$port}", $errno, $errstr, 10,
+            STREAM_CLIENT_CONNECT, $ctx);
     if ($fh === false)
     {
         return 0;
     }
+    stream_set_timeout($fh, 10);
     fwrite($fh, $request);
     $headers = [];
     $total_loaded = 0;
@@ -1295,6 +1297,61 @@ function get_filesize_remote(string $url): int
         return 0;
     }
     return (int) $headers['content-length'];
+}
+
+/**
+ * Server-side fetch guard: the URL must be https and its host must resolve only
+ * to public addresses (not private, loopback, link-local or reserved), so a
+ * player-supplied image URL can't make the server reach its own network.
+ *
+ * @param string $url The URL a player supplied
+ *
+ * @return string|null The checked address to connect to, or null to refuse.
+ */
+function remote_url_public_ip(string $url): ?string
+{
+    $parts = parse_url($url);
+    if (!is_array($parts) || strtolower($parts['scheme'] ?? '') !== 'https'
+            || empty($parts['host']) || isset($parts['user']) || isset($parts['pass'])
+            || (isset($parts['port']) && (int) $parts['port'] !== 443))
+    {
+        return null;
+    }
+    $host = trim($parts['host'], '[]');
+    if (filter_var($host, FILTER_VALIDATE_IP))
+    {
+        $ips = [$host];
+    }
+    else
+    {
+        if (!preg_match('/^[a-z0-9.-]+$/i', $host) || ctype_digit(str_replace('.', '', $host)))
+        {
+            return null; // odd spellings of addresses (decimal, octal) are refused
+        }
+        $ips = gethostbynamel($host);
+        if (!is_array($ips) || !$ips)
+        {
+            return null;
+        }
+    }
+    $flags = FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE;
+    if (defined('FILTER_FLAG_GLOBAL_RANGE'))
+    {
+        $flags |= FILTER_FLAG_GLOBAL_RANGE;
+    }
+    foreach ($ips as $ip)
+    {
+        // IPv4-mapped IPv6 (::ffff:10.0.0.1) is refused outright
+        if (str_contains($ip, '.') && str_contains($ip, ':'))
+        {
+            return null;
+        }
+        if (!filter_var($ip, FILTER_VALIDATE_IP, $flags))
+        {
+            return null;
+        }
+    }
+    return $ips[0];
 }
 
 /**
@@ -1504,28 +1561,6 @@ function gettimeleft($tl) {
 ///////////////////////////////////////////////////////////////
 // ILLUSIONS 2026 GLOBALS FOR searching DROPDOWNS      //
 /////////////////////////////////////////////////////////////
-function putlog($file = "", $msg = "") {
-  if (!$file) {
-    $file = "error";
-    $msg = "No file to write to!";
-  }
-
-	/* mysql logging */
-
-	$value = explode(".", $file);
-
-	$id = $value['0'];
-	$type = $value['1'];
-
-	
-	$db->query("INSERT INTO `actionlogs` (`user`, `type`, `log`, `date`) VALUES ('".$id."', '".$type."', '".$msg."', '".strtotime("now")."')");
-
- 
-  $msg = stripslashes($msg);
-
-  $msg = getgmt() . ": $msg\n";
-
-}
 function format_urls($s) {
   return preg_replace(
     "/(\A|[^=\]'\"a-zA-Z0-9])((http|ftp|https|ftps|irc):\/\/[^()<>\s]+)/i",
@@ -1573,122 +1608,6 @@ function format_quotes($s) {
   return $s;
 }
 
-function format_text($text) {
-  global $smilies;
-
-  $s = $text;
-
-  // This just fixes things. ;)
-  $s = str_replace(";)", ":wink:", $s);
-
-  // Strip html
-  $s = htmlspecialchars($s);
-
-  // [*]
-  $s = preg_replace("/\[\*\]/", "<li>", $s);
-
-  // [b]Bold[/b]
-  $s = preg_replace("/\[b\]((\s|.)+?)\[\/b\]/", "<b>\\1</b>", $s);
-
-  // [center]center[/center]
-  $s = preg_replace("/\[center\]((\s|.)+?)\[\/center\]/", "<center>\\1</center>", $s);
-
-  // [i]Italic[/i]
-  $s = preg_replace("/\[i\]((\s|.)+?)\[\/i\]/", "<i>\\1</i>", $s);
-
-  // [u]Underline[/u]
-  $s = preg_replace("/\[u\]((\s|.)+?)\[\/u\]/", "<u>\\1</u>", $s);
-
-  // [u]Underline[/u]
-  $s = preg_replace("/\[u\]((\s|.)+?)\[\/u\]/i", "<u>\\1</u>", $s);
-
-  // [img]http://www/image.gif[/img]
-  $s = preg_replace("/\[img\]([^\s'\"<>]+?)\[\/img\]/i", "<img style=\"border: none;\" src=\"\\1\" alt=\"img\" />", $s);
-
-  // [imgw]http://www/image.gif[/imgw]
-  $s = preg_replace("/\[imgw\]([^\s'\"<>]+?)\[\/imgw\]/i", "<img style=\"border: none; width:50%; height:50%;\" src=\"\\1\" alt=\"img\" /><br /><font size=\"-2\">This image has been resized.<a href=\"\\1\" target=\"_blank\">Click here</a> to see full-sized image</font><br />", $s);
-
-  // [img=http://www/image.gif]
-  $s = preg_replace("/\[img=([^\s'\"<>]+?)\]/i", "<img style=\"border: none;\" src=\"\\1\" alt=\"img\" />", $s);
-
-  // [color=blue]Text[/color]
-  $s = preg_replace(
-    "/\[color=([a-zA-Z]+)\]((\s|.)+?)\[\/color\]/i",
-    "<span style=\"color: \\1;\">\\2</span>", $s);
-
-  // [color=#ffcc99]Text[/color]
-  $s = preg_replace(
-    "/\[color=(#[a-f0-9][a-f0-9][a-f0-9][a-f0-9][a-f0-9][a-f0-9])\]((\s|.)+?)\[\/color\]/i",
-    "<span style=\"color: \\1;\">\\2</span>", $s);
-
-  // [url=http://www.example.com]Text[/url]
-  $s = preg_replace(
-    "/\[url=([^()<>\s]+?)\]((\s|.)+?)\[\/url\]/i",
-    "<a href=\"\\1\">\\2</a>", $s);
-
-  // [url]http://www.example.com[/url]
-  $s = preg_replace(
-    "/\[url\]([^()<>\s]+?)\[\/url\]/i",
-    "<a href=\"\\1\">\\1</a>", $s);
-
-  // [flash]http://www.example.com[/flash]
-  $s = preg_replace(
-    "/\[flash=([0-9][0-9][0-9])x([0-9][0-9][0-9])\]([^()<>\s]+?)\[\/flash\]/i",
-    "<object width=\"\\1\" height=\"\\2\"><param name=\"movie\" value=\"\\3\"></param><param name=\"wmode\" value=\"transparent\"></param><embed src=\"\\3\" type=\"application/x-shockwave-flash\" wmode=\"transparent\" width=\"\\1\" height=\"\\2\"></embed></object>", $s);
-
-	// [youtube] video id number[/youtube]
-  $s = preg_replace(
-    "/\[youtube\]([^()<>\s]+?)\[\/youtube\]/i",
-	"<iframe width=\"440\" height=\"350\" src=\"https://www.youtube.com/embed/\\1\" frameborder=\"0\" allowfullscreen autostart=\"false\"></iframe>", $s);
-	
-	// [coldstorage] video id number[/coldstorage]
-	$s = preg_replace(
-    "/\[coldstorage\]([^()<>\s]+?)\[\/coldstorage\]/i",
-	"<iframe width=\"440\" height=\"100\" src=\"http://bandcamp.com/EmbeddedPlayer/v=2/track=\\1\" frameborder=\"0\" allowfullscreen autostart=\"false\"></iframe>", $s);
-	
-	// [coldalbum] video id number[/coldalbum]
-	$s = preg_replace(
-    "/\[coldalbum\]([^()<>\s]+?)\[\/coldalbum\]/i",
-	"<border=10><iframe width=\"440\" height=\"150\" scrolling=\"auto\" src=\"http://bandcamp.com/EmbeddedPlayer/v=2/album=\\1\" frameborder=\"10\" allowfullscreen autostart=\"false\"></iframe></border>", $s);
-	
-	
-	// [dailymotion]Video Id Number[/dailymotion]
-  $s = preg_replace(
-    "/\[dailymotion\]([^()<>\s]+?)\[\/dailymotion\]/i",
-	"<border color=black border=5><iframe width=\"440\" height=\"350\" src=\"https://www.dailymotion.com/embed/video/\\1\" frameborder=\"0\" allowfullscreen autostart=\"false\"></iframe>", $s);
-	
-  // [size=4]Text[/size]
-  $s = preg_replace(
-    "/\[size=([1-7])\]((\s|.)+?)\[\/size\]/i",
-    "<span style=\"font-size: \\1em;\">\\2</span>", $s);
-
-  // [font=Arial]Text[/font]
-  $s = preg_replace(
-    "/\[font=([a-zA-Z ,]+)\]((\s|.)+?)\[\/font\]/i",
-    "<span style=\"font-family: \\1;\">\\2</span>", $s);
-
-  // Quotes
-  $s = format_quotes($s);
-
-  // URLs
-  $s = format_urls($s);
-
-  // Linebreaks
-  $s = nl2br($s);
-
-  // Maintain spacing
-  $s = str_replace("  ", " &nbsp;", $s);
-
-  /*reset($smilies);
-  while (list($code, $url) = each($smilies))
-    $s = str_replace($code, "<img src=\"images/smilies/$url\" title=\"" . htmlspecialchars($url) . "\" style=\"border: none;\" />", $s);*/
-
-  // Fix a few problems that sqlesc() makes (sqlesc is more important than actually fixing this bug
-  //$s = stripslashes($s);
-  $s = str_replace("\\", "", $s);
-
-  return $s;
-}
 
 /////
 
@@ -1907,66 +1826,6 @@ global $db, $ir, $r, $c, $h;
 
    
 
-function allusers($userid = "", $url = true, $includesystem = false, $color = true, $npc = true) {
-if ($userid == 0 && $includesystem)
-    return "<span style=\"color: #ff0000; font-weight: bold;\">SYSTEM</span>";
-global $db, $ir, $r, $c, $h;
-  $res = $db->query("SELECT * FROM users WHERE `userid` = $userid",$c);
-  $r = mysqli_fetch_array($res);
-
-  $a1 = "NPC";
-  $a2 = "{$r['userid']}";
-
-  if (!$r)
-    return "Invalid ID";
-  elseif ($r[username]) {
-    if ($url)
-      $a1 = "<a href=\"viewuser.php?u={$r['userid']}\">"; $a2 = "</a>";
-    $name = $r[username];
-  }
-  else {
-    if ($url)
-      $a1 = "<a href=\"viewuser.php?u={$r['userid']}\">"; $a2 = "</a>";
-    $name = $r[username];
-  }
-/// below lines are just for color and staff
-  if (!$url && !$color && !$npc)
-    return $name;
-	
-	elseif ($r[donatordays] > 0)
-    return "$a1<span style=\"color: #CCCC8F\">$name</span>$a2";
-  else
-    return $a1 . $name . $a2;
-	
-
-if ($r[donatordays] < 1)
-    return "$a1<span style=\"color: #FF0000\">$name</span>$a2";
-  else
-    return $a1 . $name . $a2;
-}
-
-////
-function justme($userid = "", $url = true, $includesystem = false, $color = true) {
-  if ($userid == 0 && $includesystem)
-    return "<span style=\"color: #ff0000; font-weight: bold;\">SYSTEM</span>";
-global $db, $ir, $r, $c, $h;
-  $res = $db->query("SELECT username, donatordays FROM users WHERE userid = $ir[userid]");
-  $row = mysqli_fetch_array($res);
-
-  $a2 = "2";
-
-  if (!$row)
-    return "Invalid ID";
-  else {
-    if ($url)
-      $a1 = "<a href=\"viewuser.php?u=$ir[userid]\">"; $a2 = "</a>";
-    $name = $row[username];
-  }
-/// below lines are just for color and staff
-  if (!$url && !$color)
-    return $name;
-    return $a1 . $name . $a2;
-}
 function unesc($x) {
     if (get_magic_quotes_gpc())
         return stripslashes($x);

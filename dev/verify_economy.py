@@ -110,13 +110,16 @@ def _():
 def _():
     free(PA)
     setu("money=10100000, cybermoney=-1", PA)
-    st, b = SA.get("cyberbank.php?buy"); clean(b, "cyber buy")
+    st, b = SA.get("cyberbank.php")
+    buy = re.search(r"href='(cyberbank\.php\?buy[^']*)'", b)
+    assert buy, f"no sign-up link: {body(b)}"
+    st, b = SA.get(buy.group(1).replace("&amp;", "&")); clean(b, "cyber buy")
     assert U("cybermoney", PA) == "0" and int(U("money", PA)) == 100000, f"cyber {U('cybermoney', PA)}, money {U('money', PA)}: {body(b)}"
     st, b = SA.submit("cyberbank.php", "deposit", deposit=40000); clean(b, "cyber deposit")
     assert int(U("cybermoney", PA)) == 34000 and int(U("money", PA)) == 60000, (U("cybermoney", PA), U("money", PA))
     return "account for 10,000,000; deposit 40000 -> 34000 banked (fee 6000)"
 
-@steps("cyber bank: withdrawing takes the 7.5% fee out of the account", known="K31")
+@steps("cyber bank: withdrawing takes the 7.5% fee out of the account (K31)")
 def _():
     free(PA)
     setu("cybermoney=34000, money=0", PA)

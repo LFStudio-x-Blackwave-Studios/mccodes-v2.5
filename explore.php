@@ -10,10 +10,12 @@ declare(strict_types=1);
 global $ir, $userid, $h, $set, $domain, $game_scheme;
 require_once('globals.php');
 $tresder = rand(100, 999);
-/*if ($ir['jail'] > 0 || $ir['hospital'] > 0)
+if ($ir['jail'] > 0 || $ir['hospital'] > 0)
 {
-    die('This page cannot be accessed while in jail or hospital.');
-}*/
+    echo 'This page cannot be accessed while in jail or hospital.';
+    $h->endpage();
+    exit;
+}
 echo "<b>You begin exploring the area you're in,
 		you see a bit that interests you.</b><br />
 <table width='75%'>

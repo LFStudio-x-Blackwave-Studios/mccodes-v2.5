@@ -17,6 +17,16 @@ $mpq =
 				 LIMIT 1");
 $mp = $db->fetch_row($mpq);
 $db->free_result($mpq);
+// Buying and selling are links, so they carry a token (M11)
+if ((isset($_GET['property']) || isset($_GET['sellhouse']))
+        && (!isset($_GET['verf']) || !is_string($_GET['verf'])
+            || !verify_csrf_code('estate', $_GET['verf'])))
+{
+    echo "This action has been blocked for your security.<br />
+&gt; <a href='estate.php'>Back to the Estate Agent</a>";
+    $h->endpage();
+    exit;
+}
 if (isset($_GET['property']) && is_numeric($_GET['property']))
 {
     $_GET['property'] = abs((int) $_GET['property']);
@@ -49,7 +59,14 @@ if (isset($_GET['property']) && is_numeric($_GET['property']))
                 "UPDATE `users`
                  SET `money` = `money` - {$np['hPRICE']},
                  `will` = 0, `maxwill` = {$np['hWILL']}
-                 WHERE `userid` = $userid");
+                 WHERE `userid` = $userid AND `money` >= {$np['hPRICE']}
+                 AND `maxwill` = {$ir['maxwill']}");
+        if ($db->affected_rows() < 1)
+        {
+            echo "You do not have enough {$set['money']} to buy the {$np['hNAME']}.";
+            $h->endpage();
+            exit;
+        }
         echo "Congrats, you bought the {$np['hNAME']} for {$set['currsymb']}"
                 . money_formatter($np['hPRICE']) . '!';
     }
@@ -62,11 +79,18 @@ elseif (isset($_GET['sellhouse']))
     }
     else
     {
+        // Only sells once, even if two requests arrive together
         $db->query(
                 "UPDATE `users`
                 SET `money` = `money` + {$mp['hPRICE']},
                 `will` = 0, `maxwill` = 100
-                WHERE `userid` = $userid");
+                WHERE `userid` = $userid AND `maxwill` = {$ir['maxwill']}");
+        if ($db->affected_rows() < 1)
+        {
+            echo 'You already live in the lowest property!';
+            $h->endpage();
+            exit;
+        }
         echo "You sold your {$mp['hNAME']} and went back to your old property.";
     }
 }
@@ -74,9 +98,10 @@ else
 {
     echo "Your current property: <b>{$mp['hNAME']}</b><br />
 The properties you can buy are listed below. Click a property to buy it.<br /><br><br>";
+    $estate_code = request_csrf_code('estate');
     if ($ir['maxwill'] > 100)
     {
-        echo "<a href='estate.php?sellhouse'>Sell Your Property</a><br />";
+        echo "<a href='estate.php?sellhouse&amp;verf={$estate_code}'>Sell Your Property</a><br />";
     }
 	echo "
 
@@ -97,8 +122,8 @@ The properties you can buy are listed below. Click a property to buy it.<br /><b
     {
 		 echo '
         <tr>
-            <td><b><a href="estate.php?property=' . $r['hID'] . '">' . $r['hNAME'] . '</a></b>' . (!empty($r['hDESCRIPT']) ? '<i> [' . $r['hDESCRIPT'] . ']</i>' : '') . '</td>
-            <td><a href="estate.php?property=' . $r['hID'] . '">'.$set['currsymb'].'' . money_formatter((int)$r['hPRICE']) . '</a></td>
+            <td><b><a href="estate.php?property=' . $r['hID'] . '&amp;verf=' . $estate_code . '">' . $r['hNAME'] . '</a></b>' . (!empty($r['hDESCRIPT']) ? '<i> [' . $r['hDESCRIPT'] . ']</i>' : '') . '</td>
+            <td><a href="estate.php?property=' . $r['hID'] . '&amp;verf=' . $estate_code . '">'.$set['currsymb'].'' . money_formatter((int)$r['hPRICE']) . '</a></td>
 			<td>' . $r['hWILL'] . '</td>
         </tr>
     ';

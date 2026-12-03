@@ -59,6 +59,9 @@ if (session_status() === PHP_SESSION_ACTIVE) {
     }
 }
 
+require_once __DIR__ . '/lib/basic_error_handler.php';
+set_exception_handler('error_exception');
+
 global $_CONFIG;
 require __DIR__ . '/config.php';
 
