@@ -5,14 +5,14 @@ services:
       context: .
       network: host   # lets apt reach Debian mirrors even where container DNS is broken
     image: mcc25-php:8.3
-    ports: ["127.0.0.1:4567:80"]
+    ports: ["127.0.0.1:${MCC_WEB_PORT:-4567}:80"]
     depends_on: [db]
     volumes:
       - ./site:/var/www/html
       - ./logs:/var/log/apache2
   db:
     image: ${DB_IMAGE:-mysql:8.0}
-    ports: ["127.0.0.1:33067:3306"]
+    ports: ["127.0.0.1:${MCC_DB_PORT:-33067}:3306"]
     environment:
       MYSQL_ROOT_PASSWORD: rootpass1
       MYSQL_DATABASE: mccv2

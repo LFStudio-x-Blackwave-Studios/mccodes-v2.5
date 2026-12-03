@@ -12,7 +12,8 @@ text(html) -> readable text.
 import html as _html, http.cookiejar, json, os, re, subprocess, urllib.parse, urllib.request
 from html.parser import HTMLParser
 
-BASE = "http://127.0.0.1:4567"
+import os as _os
+BASE = _os.environ.get("MCC_BASE") or "http://127.0.0.1:" + _os.environ.get("MCC_WEB_PORT", "4567")
 HERE = os.path.dirname(os.path.abspath(__file__))
 ENV = dict(l.strip().split("=", 1) for l in open(os.path.join(HERE, "test-accounts.env")) if "=" in l)
 

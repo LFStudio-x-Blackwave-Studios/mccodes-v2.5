@@ -4,7 +4,7 @@ Each step drives the real pages/forms and checks the database moved the way the 
 Writes out/verify-play.json."""
 import json, os, re, sys, time, traceback
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from mcclib import Session, ENV, sql, one, text, ERR, parse_forms
+from mcclib import BASE, Session, ENV, sql, one, text, ERR, parse_forms
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 results = []
@@ -367,10 +367,10 @@ def _():
 @step("player: logout then login again, redirects keep http (K7)")
 def _():
     st, loc = P.peek("logout.php")
-    assert st in (301, 302) and (loc or "").startswith("http://127.0.0.1:4567/login.php"), f"logout redirect {st} -> {loc} (K7)"
+    assert st in (301, 302) and (loc or "").startswith(BASE + "/login.php"), f"logout redirect {st} -> {loc} (K7)"
     st, loc = P.peek("index.php")
     out = f"{st} -> {loc}"
-    assert st in (301, 302) and (loc or "").startswith("http://127.0.0.1:4567/login.php"), f"index after logout: {out} (K7)"
+    assert st in (301, 302) and (loc or "").startswith(BASE + "/login.php"), f"index after logout: {out} (K7)"
     P.login(P_USER, P_PASS)
     st, b = P.get("index.php"); clean(b, "index after relogin")
     return f"after logout index redirects {out}; relogin ok"

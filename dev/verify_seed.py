@@ -4,7 +4,7 @@ Every step goes through the real staff forms (CSRF tokens included) and is check
 Writes out/verify-seed.json. Run after reset.sh + install.sh + the imagelog upgrade."""
 import json, os, sys, time, traceback
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from mcclib import Session, ENV, sql, one, text, ERR
+from mcclib import BASE, Session, ENV, sql, one, text, ERR
 
 results = []
 
@@ -123,7 +123,7 @@ def _():
     import urllib.request
     def get(path):
         try:
-            r = urllib.request.urlopen("http://127.0.0.1:4567/" + path, timeout=30)
+            r = urllib.request.urlopen(BASE + "/" + path, timeout=30)
             return r.status, r.read().decode("utf-8", "replace")
         except urllib.error.HTTPError as e:
             return e.code, e.read().decode("utf-8", "replace")

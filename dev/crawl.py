@@ -13,7 +13,8 @@ Usage: python3 -I crawl.py <site_dir> <out_dir> [max_requests]
 """
 import html, http.cookiejar, json, os, re, sys, time, urllib.parse, urllib.request
 
-BASE = "http://127.0.0.1:4567"
+import os as _os
+BASE = _os.environ.get("MCC_BASE") or "http://127.0.0.1:" + _os.environ.get("MCC_WEB_PORT", "4567")
 SITE, OUT = sys.argv[1], sys.argv[2]
 MAX = int(sys.argv[3]) if len(sys.argv) > 3 else 1500
 LOG = os.path.join(os.path.dirname(os.path.abspath(__file__)), "logs", "php_errors.log")
