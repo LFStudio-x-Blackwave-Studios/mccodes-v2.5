@@ -718,6 +718,9 @@ if (substr(trim($line), -1, 1) == ';')
     $templine = '';
 }
 }
+    // The SQL file seeds cron_times with fixed dates; start every tick from now
+    // so the first page load doesn't catch up weeks of ticks.
+    $db->query('UPDATE `cron_times` SET `last_run` = NOW()');
     echo '... done.<br />';
     echo 'Writing game configuration...<br />';
     $ins_username =

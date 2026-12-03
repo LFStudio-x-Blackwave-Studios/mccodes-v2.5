@@ -45,6 +45,7 @@ final class CronOneDay extends CronHandler
             'updateBankInterests',
             'clearVotes',
             'resetSearches',
+            'expireDemoAccounts',
         ], $this);
     }
 
@@ -54,6 +55,45 @@ final class CronOneDay extends CronHandler
     public function clearVotes(): void
     {
         $this->db->query('TRUNCATE TABLE votes');
+    }
+
+    /**
+     * Demo accounts last 3 days and are then deleted (installer.php and
+     * dummy_account.php both promise this). Cleans the same rows as the staff
+     * "Delete user" tool, plus the demo player's market listings and lists.
+     * @return void
+     */
+    public function expireDemoAccounts(): void
+    {
+        $cutoff = time() - 3 * 86400;
+        $q      = $this->db->query(
+            "SELECT userid FROM users WHERE account_type = 'Demo' AND signedup < {$cutoff}",
+        );
+        $ids = [];
+        while ($r = $this->db->fetch_row($q)) {
+            $ids[] = (int)$r['userid'];
+        }
+        $this->db->free_result($q);
+        if (count($ids) === 0) {
+            return;
+        }
+        $in = implode(',', $ids);
+        foreach ([
+            "DELETE FROM users WHERE userid IN({$in})",
+            "DELETE FROM userstats WHERE userid IN({$in})",
+            "DELETE FROM inventory WHERE inv_userid IN({$in})",
+            "DELETE FROM fedjail WHERE fed_userid IN({$in})",
+            "DELETE FROM itemmarket WHERE imADDER IN({$in})",
+            "DELETE FROM crystalmarket WHERE cmADDER IN({$in})",
+            "DELETE FROM contactlist WHERE cl_ADDER IN({$in}) OR cl_ADDED IN({$in})",
+            "DELETE FROM friendslist WHERE fl_ADDER IN({$in}) OR fl_ADDED IN({$in})",
+            "DELETE FROM blacklist WHERE bl_ADDER IN({$in}) OR bl_ADDED IN({$in})",
+            "DELETE FROM applications WHERE appUSER IN({$in})",
+            "DELETE FROM users_roles WHERE userid IN({$in})",
+        ] as $sql) {
+            $this->db->query($sql);
+            $this->updateAffectedRowCnt();
+        }
     }
 
     /**

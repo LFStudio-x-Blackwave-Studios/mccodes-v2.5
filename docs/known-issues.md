@@ -22,10 +22,10 @@ Security findings are not listed here. They have been shared privately with the 
 | K10 | Minor | The moved installer folder holds a broken `index.php` and an installer that fatals | New | Fixed |
 | K11 | Minor | Pages that crash when opened without their expected input | Mixed | Fixed |
 | K12 | Minor | Staff can't create a job whose rank has a requirement of 0 (form silently reloads) | Inherited | Fixed |
-| K13 | Note | Repo hygiene: the shipped `.gitignore` excludes the installer, LICENSE, README and SQL | New | Open |
-| K14 | Note | Shipped `docker-compose.yml` needs PHP extensions added by hand | New | Open |
+| K13 | Note | Withdrawn: the shipped `.gitignore` is fine (our misreading); it now also ignores runtime files | n/a | Done |
+| K14 | Note | Shipped `docker-compose.yml` needs PHP extensions added by hand | New | Fixed |
 | K15 | Major | Players made with staff "Create user" become Demo accounts | New | Fixed |
-| K16 | Minor | `cron_times` is seeded with fixed November 2026 dates, so the first page load after install catches up weeks of ticks | New | Open |
+| K16 | Minor | `cron_times` is seeded with fixed November 2026 dates, so the first page load after install catches up weeks of ticks | New | Fixed |
 
 ## Details
 
@@ -61,7 +61,7 @@ Security findings are not listed here. They have been shared privately with the 
   - Job stat gains are multiplied by the number of days being caught up. v2's formula only ever added one day's gain.
   - A course that was deleted while a player was on it is cleared, where v2 would have crashed.
 - **Checked:** a 25-hour-old `day-1` finished a course, paid the job, added bank interest (10,000,000 → 10,000,542), reset searches 3 → 25 and lucky boxes 5 → 0, and added one day to `daysold`. `logs_cron_fails` stayed empty.
-- **Still open:** demo-account expiry has no code yet (it deletes accounts, so it needs a decision on what "expired" means first).
+- **Demo expiry, added later:** the installer and `dummy_account.php` both say demo accounts last 3 days and are then deleted. The daily tick now deletes demo accounts older than 3 days, with the same rows the staff "Delete user" tool removes, plus their market listings, friend, enemy and contact lists, gang applications and staff roles. A check makes two demo accounts, ages one by 4 days, and confirms only that one (and its crystal market listing) is deleted.
 
 ### K3. Strict SQL mode breaks sign-up and staff "Create user" (Blocker, inherited)
 
@@ -150,13 +150,17 @@ These are rough edges, not broken features. The normal links always pass the inp
 
 **Fixed:** the requirement fields are already cleaned to 0 when missing, so the three `!empty()` checks on them (new job, new rank, edit rank) are removed. Name, description and pay are still required.
 
-### K13. Shipped `.gitignore` (Note, new)
+### K13. Shipped `.gitignore` (withdrawn)
 
-The zip's `.gitignore` lists `config.php` (good), but also `installer.php`, `installer_head.php`, `installer_foot.php`, `LICENSE`, `README.md`, `sql` and `docker-compose.yml`. A plain `git add` would leave the game uninstallable. This repo force-added them; the file itself is kept as shipped.
+We first reported that the zip's `.gitignore` excluded the installer, LICENSE, README, SQL and the compose file. That was our mistake: we read the file in the same output as a folder listing. The shipped `.gitignore` is four lines (`.idea/*`, `.DS_Store`, `config.php`, `vendor`) and is fine. The first commit's message repeats the wrong claim; this note corrects it.
+
+It now also ignores two files the game writes at run time: `installer.lock` and the cron logs in `crons/logs/`.
 
 ### K14. Shipped `docker-compose.yml` needs extensions by hand (Note, new)
 
-`php:8.3-apache` has no `mysqli` or `gd`. The file's own comments say to `docker-php-ext-install mysqli gd` inside the container. The harness in [`dev/`](../dev) builds an image with both ([local-setup.md](local-setup.md)).
+`php:8.3-apache` has no `mysqli` or `gd`. The file's own comments say to `docker-php-ext-install mysqli gd` inside the container. The phpMyAdmin service also mapped container port 8080, but that image listens on 80, so phpMyAdmin was unreachable. All ports were published on every network interface, with a known root password.
+
+**Fixed:** the web service builds from `dev/Dockerfile` (PHP 8.3, Apache, mysqli, gd), MySQL is pinned to 8.0, phpMyAdmin maps to port 80, and every port is bound to `127.0.0.1`. Checked from a throwaway copy: the installer's diagnostics pass and phpMyAdmin answers.
 
 ### K15. Staff-made players become Demo accounts (Major, new)
 
@@ -167,6 +171,8 @@ The zip's `.gitignore` lists `config.php` (good), but also `installer.php`, `ins
 ### K16. Fixed `cron_times` seed dates (Minor, new)
 
 `sql/mccodes.sql` seeds `cron_times` with dates in November 2026, where v2 seeded "now". On a fresh install, the first page load catches up every tick since those dates. On an empty game that's harmless (bars are capped, no one has a bank balance yet), but the seed should be the install time.
+
+**Fixed:** the installer sets every `cron_times.last_run` to the install time right after loading the schema.
 
 ## Updating an existing 2.5 game with these fixes
 

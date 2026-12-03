@@ -19,7 +19,6 @@ v2.5 installs and most of the game works. On MySQL 8 or MariaDB in non-strict SQ
 - Compared with MIT v2 (`davemacaulay/mccodesv2` at `e911980`): 46 new paths, 10 removed, 54 changed. The details are in [how-it-works.md §6](how-it-works.md#6-what-v25-changed-compared-with-mit-v2).
 - Noticed early:
   - `crons/classes/CronFiveMinute (1).php` has the wrong file name (→ K1).
-  - The shipped `.gitignore` would drop the installer and SQL from git (→ K13).
   - `testsite.zip` is a second copy of a hosted site, including its `error_log` files (withheld from this repo).
 
 ### 2. Stand up the stack

@@ -2,3 +2,5 @@
 .DS_Store
 config.php
 vendor
+installer.lock
+crons/logs/*.log

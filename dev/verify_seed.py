@@ -111,6 +111,13 @@ def _():
     r = one("select * from forum_forums"); assert r, "no forum"
     return f"forum {r['ff_id']} {r['ff_name']} auth {r['ff_auth']}"
 
+@step("installer: cron clock starts at install time (K16)")
+def _():
+    rows = sql("select name, last_run, TIMESTAMPDIFF(HOUR, last_run, NOW()) h from cron_times")
+    old = [r for r in rows if int(r["h"]) > 24]
+    assert not old, f"cron_times still seeded in the past: {old}"
+    return "all four crons start within the last day: " + ", ".join(f"{r['name']} {r['last_run']}" for r in rows)
+
 @step("installer: archived copy is locked and its index is valid (K10)")
 def _():
     import urllib.request

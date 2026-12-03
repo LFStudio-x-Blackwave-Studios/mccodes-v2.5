@@ -53,18 +53,12 @@ Stop it with `docker compose down -v` (inside `dev/`).
 This is how the creator set it up. From the repo root:
 
 ```bash
-docker compose up -d
-docker compose exec web bash -c "apt-get update && apt-get install -y libpng-dev && docker-php-ext-install mysqli gd"
-docker compose restart web
+docker compose up -d --build
 ```
 
-Then open <http://localhost:4567/>. The installer starts by itself. For the database, enter host `db`, user `root`, password `rootpass1` and database `mccv2`.
+Then open <http://localhost:4567/>. The installer starts by itself. For the database, enter host `db`, user `root`, password `rootpass1` and database `mccv2`. phpMyAdmin is at <http://localhost:4569/>. All three ports are bound to this machine only.
 
-Be aware of three things:
-
-- This mounts your checkout into the container. The installer writes `config.php` into it and moves `installer.php` (plus its header and footer) into a folder you name. Your working tree changes. Use a copy if you want to keep the checkout clean.
-- It uses the `mysql` image's latest tag, which runs in strict mode (K3).
-- It publishes MySQL on all interfaces at port 3306, with a known root password.
+This mounts your checkout into the container. The installer writes `config.php` and `installer.lock` into it and moves `installer.php` (plus its header and footer) into a folder you name, so your working tree changes. Use a copy if you want to keep the checkout clean.
 
 ## Option C: shared hosting
 

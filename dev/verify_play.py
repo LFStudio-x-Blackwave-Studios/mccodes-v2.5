@@ -339,6 +339,25 @@ def _():
     assert not problems, "; ".join(problems) + f" (day-1 last_run {last})"
     return f"course done, money {before['money']}->{r['money']}, bank 10000000->{r['bankmoney']}, searches 3->25, boxes 5->0, daysold +1"
 
+@step("ticks: day-1 deletes demo accounts older than 3 days (demo expiry)")
+def _():
+    anon = Session()
+    st, b = anon.submit("dummy_account.php", "dummy_account", password="demoPass123", cpassword="demoPass123")
+    demo = one("select userid from users where account_type='Demo' order by userid desc limit 1")
+    assert demo, f"no demo account made: {body(b)}"
+    old_id = int(demo["userid"])
+    st, b = anon.submit("dummy_account.php", "dummy_account", password="demoPass123", cpassword="demoPass123")
+    fresh_id = int(one("select userid from users where account_type='Demo' order by userid desc limit 1")["userid"])
+    sql(f"update users set signedup = UNIX_TIMESTAMP() - 4*86400 where userid={old_id}")
+    sql(f"insert into crystalmarket (cmQTY, cmADDER, cmPRICE) values (1, {old_id}, 5)")
+    sql("update cron_times set last_run = now() - interval 25 hour where name='day-1'")
+    P.get("index.php")
+    gone = not one(f"select userid from users where userid={old_id}") and not one(f"select userid from userstats where userid={old_id}")
+    listing_gone = not one(f"select cmID from crystalmarket where cmADDER={old_id}")
+    kept = bool(one(f"select userid from users where userid={fresh_id}"))
+    assert gone and listing_gone and kept, f"4-day-old demo deleted {gone}, its listing deleted {listing_gone}, new demo kept {kept}"
+    return f"demo {old_id} (4 days old) and its listing deleted, demo {fresh_id} (new) kept"
+
 @step("player: preferences change display name")
 def _():
     st, b = P.submit("preferences.php?action=namechange", "namechange", newname="tester_one"); clean(b, "namechange")
