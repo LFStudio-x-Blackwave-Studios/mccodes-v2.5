@@ -44,9 +44,8 @@ Stop it with `docker compose down -v` (inside `dev/`).
 
 ### Things you will notice
 
-- **Logout sends you to `https://127.0.0.1:4567/…`, which fails.** The game hard-codes https in its redirects (K7). Go to `http://127.0.0.1:4567/login.php` yourself.
-- **Energy and the other bars never refill**, and daily things never happen (K1, K2).
-- **Sign-up fails** if you run with `SQL_MODE=strict` (K3).
+- Ticks run "cronless", on page loads, because the installer turns timestamp mode on. Staff can switch to real crontab mode in Basic Settings.
+- The installer moves itself into a backup folder inside the game folder and writes `installer.lock`. To install again, delete `installer.lock`.
 
 ## Option B: the shipped `docker-compose.yml`
 
