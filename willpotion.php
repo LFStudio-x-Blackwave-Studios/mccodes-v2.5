@@ -6,7 +6,7 @@ declare(strict_types=1);
  * Repository: https://github.com/davemacaulay/mccodesv2
  * License: MIT License
  */
-global $userid, $h, $set, $domain;
+global $userid, $h, $set, $domain, $game_scheme;
 require_once('globals.php');
 print
     <<<EOF
@@ -21,11 +21,11 @@ Buy will potions today! They restore 100% will.<br />
 <input type="hidden" name="amount" value="1.00" />
 <input type="hidden" name="no_shipping" value="1" />
 <input type="hidden" name="return"
-	value="https://{$domain}/willpdone.php?action=done" />
+	value="{$game_scheme}://{$domain}/willpdone.php?action=done" />
 <input type="hidden" name="cancel_return"
-	value="https://{$domain}/willpdone.php?action=cancel" />
+	value="{$game_scheme}://{$domain}/willpdone.php?action=cancel" />
 <input type="hidden" name="notify_url"
-	value="https://{$domain}/ipn_wp.php" />
+	value="{$game_scheme}://{$domain}/ipn_wp.php" />
 <input type="hidden" name="cn" value="Your Player ID" />
 <input type="hidden" name="currency_code" value="USD" />
 <input type="hidden" name="tax" value="0" />
@@ -41,11 +41,11 @@ Buy will potions today! They restore 100% will.<br />
 <input type="hidden" name="amount" value="4.50" />
 <input type="hidden" name="no_shipping" value="1" />
 <input type="hidden" name="return"
-	value="https://{$domain}/willpdone.php?action=done" />
+	value="{$game_scheme}://{$domain}/willpdone.php?action=done" />
 <input type="hidden" name="cancel_return"
-	value="https://{$domain}/willpdone.php?action=cancel" />
+	value="{$game_scheme}://{$domain}/willpdone.php?action=cancel" />
 <input type="hidden" name="notify_url"
-	value="https://{$domain}/ipn_wp.php" />
+	value="{$game_scheme}://{$domain}/ipn_wp.php" />
 <input type="hidden" name="cn" value="Your Player ID" />
 <input type="hidden" name="currency_code" value="USD" />
 <input type="hidden" name="tax" value="0" />

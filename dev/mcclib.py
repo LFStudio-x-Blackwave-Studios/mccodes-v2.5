@@ -12,8 +12,7 @@ text(html) -> readable text.
 import html as _html, http.cookiejar, json, os, re, subprocess, urllib.parse, urllib.request
 from html.parser import HTMLParser
 
-import os as _os
-BASE = _os.environ.get("MCC_BASE") or "http://127.0.0.1:" + _os.environ.get("MCC_WEB_PORT", "4567")
+BASE = os.environ.get("MCC_BASE") or "http://127.0.0.1:%s" % os.environ.get("MCC_WEB_PORT", "4567")
 HERE = os.path.dirname(os.path.abspath(__file__))
 ENV = dict(l.strip().split("=", 1) for l in open(os.path.join(HERE, "test-accounts.env")) if "=" in l)
 
@@ -170,9 +169,10 @@ class Session:
 
 
 def sql(query):
-    out = subprocess.run(["docker", "compose", "-f", os.path.join(HERE, "compose.yml"), "exec", "-T", "db",
-                          "mysql", "-uroot", "-prootpass1", "mccv2", "--batch", "-e", query],
-                         capture_output=True, text=True)
+    # no -f: run from dev/ so COMPOSE_PROJECT_NAME and COMPOSE_FILE (PayPal overlay) apply as in the shell scripts
+    out = subprocess.run(["docker", "compose", "exec", "-T", "db",
+                          "mysql", "-uroot", "-prootpass1", "--default-character-set=utf8mb4", "mccv2", "--batch", "-e", query],
+                         capture_output=True, text=True, encoding="utf-8", errors="replace", cwd=HERE)
     lines = [l for l in out.stdout.splitlines()]
     if out.returncode != 0:
         raise RuntimeError(out.stderr.strip())
@@ -185,3 +185,199 @@ def sql(query):
 def one(query):
     rows = sql(query)
     return rows[0] if rows else None
+
+
+# ---------------------------------------------------------------------------
+# Extras for the extended checks (verify_accounts/social/economy/staff/crons.py)
+
+def _raw(self, path, data=None, headers=None, follow=True):
+    """Request returning (status, headers, bytes). data may be bytes (sent as is) or a dict (urlencoded)."""
+    url = path if path.startswith("http") else BASE + "/" + path.lstrip("/")
+    if isinstance(data, dict):
+        data = urllib.parse.urlencode(data, doseq=True).encode()
+    h = {"User-Agent": "mcc25-verify/1"}
+    h.update(headers or {})
+    op = self.op
+    if not follow:
+        class NoRedirect(urllib.request.HTTPRedirectHandler):
+            def redirect_request(self, *a, **k):
+                return None
+        op = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(self.jar), NoRedirect)
+    try:
+        r = op.open(urllib.request.Request(url, data=data, headers=h), timeout=60)
+        return r.status, dict(r.headers), r.read()
+    except urllib.error.HTTPError as e:
+        return e.code, dict(e.headers), e.read()
+
+
+def _upload(self, path, fields, files):
+    """multipart/form-data POST. files: {field: (filename, bytes, content_type)}. Returns (status, html)."""
+    b = "----mcc25verify" + os.urandom(8).hex()
+    parts = []
+    for k, v in fields.items():
+        parts.append(f'--{b}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'.encode())
+    for k, (fn, data, ct) in files.items():
+        parts.append(f'--{b}\r\nContent-Disposition: form-data; name="{k}"; filename="{fn}"\r\nContent-Type: {ct}\r\n\r\n'.encode() + data + b"\r\n")
+    parts.append(f"--{b}--\r\n".encode())
+    st, _, body = self.raw(path, b"".join(parts), {"Content-Type": f"multipart/form-data; boundary={b}"})
+    self.last = body.decode("utf-8", "replace")
+    return st, self.last
+
+
+Session.raw = _raw
+Session.upload = _upload
+
+
+class Skip(Exception):
+    """Raise inside a step to record it as skipped (with the reason)."""
+
+
+class Steps:
+    """Step runner shared by the extended checks.
+
+    @steps("name") runs the function at once and records PASS/FAIL with its return value as evidence.
+    @steps("name", known="K7") marks a step that hits a known open bug: a failure is XFAIL (expected),
+    a pass is XPASS (the bug looks fixed). Raise Skip("why") to record SKIP.
+    steps.done() writes out/verify-<name>.json and prints the counts line."""
+
+    def __init__(self, name):
+        self.name, self.results = name, []
+
+    def __call__(self, title, known=None):
+        import traceback
+
+        def deco(fn):
+            try:
+                ev, status = fn(), ("XPASS" if known else "PASS")
+            except Skip as e:
+                ev, status = str(e), "SKIP"
+            except Exception as e:
+                ev, status = f"{type(e).__name__}: {e}", ("XFAIL" if known else "FAIL")
+                if status == "FAIL":
+                    ev += " | at " + traceback.format_exc().strip().splitlines()[-3].strip()[:200]
+            self.results.append({"step": title, "status": status, "known": known, "ok": status != "FAIL", "evidence": str(ev)})
+            tag = f"{status}[{known}]" if known else status
+            print(f"{tag:12s}{title}: {str(ev)[:400]}", flush=True)
+            return fn
+        return deco
+
+    def done(self):
+        os.makedirs(os.path.join(HERE, "out"), exist_ok=True)
+        json.dump(self.results, open(os.path.join(HERE, "out", f"verify-{self.name}.json"), "w"), indent=1)
+        c = {s: sum(r["status"] == s for r in self.results) for s in ("PASS", "FAIL", "XFAIL", "XPASS", "SKIP")}
+        print(f"\n{self.name}: {c['PASS'] + c['XPASS']}/{len(self.results)} passed, {c['FAIL']} failed, "
+              f"{c['XFAIL']} expected-fail, {c['XPASS']} unexpectedly passed, {c['SKIP']} skipped")
+
+
+def clean(page, what):
+    m = ERR.search(page)
+    assert not m, f"{what}: error on page: {text(page[max(0, m.start()-80): m.end()+260])[:300]}"
+
+
+def body(page, n=300):
+    t = text(page)
+    t = t.split("Time is now")[-1] if "Time is now" in t else t
+    return t[:n].replace("\n", " | ")
+
+
+def U(col, who):
+    """Column from users+userstats for a login_name (or numeric userid)."""
+    w = f"u.userid={int(who)}" if str(who).isdigit() else f"login_name='{who}'"
+    r = one(f"select u.*, s.* from users u join userstats s using(userid) where {w}")
+    return r[col] if r else None
+
+
+def setu(sqlset, who):
+    w = f"userid={int(who)}" if str(who).isdigit() else f"login_name='{who}'"
+    sql(f"update users set {sqlset} where {w}")
+
+
+def setting(name):
+    r = one(f"select conf_value from settings where conf_name='{name}'")
+    return r["conf_value"] if r else None
+
+
+def set_settings(admin, **kv):
+    """Change settings through the staff Basic Settings form (staff.php?action=basicset) and check that
+    only the named keys changed. Returns {key: (old, new)}."""
+    before = {r["conf_name"]: r["conf_value"] for r in sql("select conf_name, conf_value from settings")}
+    st, b = admin.submit("staff.php?action=basicset", "basicset", **kv)
+    clean(b, "basic settings")
+    after = {r["conf_name"]: r["conf_value"] for r in sql("select conf_name, conf_value from settings")}
+    for k, v in kv.items():
+        assert after.get(k) == str(v), f"setting {k}: wanted {v!r}, got {after.get(k)!r}"
+    # The form prints values raw, so a browser sends the entity '&#163;' back as a literal '£': same symbol, not a change.
+    side = {k: (before.get(k), after.get(k)) for k in after if k not in kv
+            and _html.unescape(before.get(k) or "") != _html.unescape(after.get(k) or "")
+            and k not in ("hospital_count", "jail_count")}
+    assert not side, f"basic settings form also changed {side}"
+    return {k: (before.get(k), after.get(k)) for k in kv}
+
+
+def player_pw(login):
+    """Password for the harness's players: tester1 is ADMIN_PASS reversed (verify_seed.py), others add their name."""
+    return ENV["ADMIN_PASS"][::-1] + ("" if login == "tester1" else login[-1])
+
+
+def make_player(admin, login, pw, **extra):
+    """Create a player through staff 'Create user' (staff_users.php?action=newuser) if missing; returns userid."""
+    r = one(f"select userid from users where login_name='{login}'")
+    if r:
+        return int(r["userid"])
+    f = dict(username=login, login_name=login, email=f"{login}@example.test", userpass=pw, user_level=1, level=1,
+             money=100000, crystals=100, donatordays=0, gender="Male", strength=10, agility=10, guard=10, labour=10, iq=10)
+    f.update(extra)
+    st, b = admin.submit("staff_users.php?action=newuser", "newusersub", **f)
+    clean(b, f"create user {login}")
+    r = one(f"select userid from users where login_name='{login}'")
+    assert r, f"staff Create user did not make {login}: {body(b)}"
+    return int(r["userid"])
+
+
+def post_form(s, page_url, form, **over):
+    """Submit an already-parsed form (from parse_forms) the way a browser would."""
+    data = {f["name"]: f["value"] or "" for f in form["fields"] if f["type"] not in ("radio", "checkbox") or f.get("checked")}
+    if form["submits"]:
+        data.setdefault(*form["submits"][0])
+    data.update({k: str(v) for k, v in over.items()})
+    target = urllib.parse.urljoin(BASE + "/" + page_url.lstrip("/"), _html.unescape(form["action"]))
+    if form["method"] == "get":
+        return s.get(target + ("&" if "?" in target else "?") + urllib.parse.urlencode(data))
+    return s.post(target, data)
+
+
+def arm(uid, item_id):
+    """Precondition helper: give a player one weapon and equip it as primary."""
+    if not one(f"select inv_id from inventory where inv_userid={uid} and inv_itemid={item_id}"):
+        sql(f"insert into inventory (inv_itemid, inv_userid, inv_qty) values ({item_id}, {uid}, 1)")
+    sql(f"update users set equip_primary={item_id} where userid={uid}")
+
+
+def fight(s, target, finish="attackbeat.php", turns=100):
+    """Play attack.php?ID=target turn by turn until the end screen, then pick `finish`
+    (attackwon.php = mug, attackbeat.php = hospitalise, attacktake.php = leave) or Continue after a loss.
+    Returns (end page name, html)."""
+    url = f"attack.php?ID={target}"
+    st, b = s.get(url)
+    for _ in range(turns):
+        clean(b, url)
+        ends = [f for f in parse_forms(b) if re.search(r"attack(won|beat|take|lost)\.php", f["action"])]
+        if ends:
+            f = next((f for f in ends if finish in f["action"]), None) or next((f for f in ends if "attacklost" in f["action"]), ends[0])
+            name = re.search(r"attack\w+\.php", f["action"]).group(0)
+            st, b = post_form(s, url, f)
+            clean(b, name)
+            return name, b
+        nxt = re.findall(r"href=['\"]?(attack\.php\?nextstep=[^'\" >]+)", b)
+        if not nxt:
+            raise AssertionError(f"fight stopped: {body(b, 200)}")
+        url = _html.unescape(nxt[0])
+        st, b = s.get(url)
+    raise AssertionError(f"fight did not end in {turns} turns")
+
+
+def web(cmd, user="www-data"):
+    """Run a shell command in the web container from the web root. Returns (returncode, stdout+stderr)."""
+    out = subprocess.run(["docker", "compose", "exec", "-T", "-u", user, "-w", "/var/www/html", "web", "sh", "-c", cmd],
+                         capture_output=True, text=True, cwd=HERE)
+    return out.returncode, (out.stdout + out.stderr)

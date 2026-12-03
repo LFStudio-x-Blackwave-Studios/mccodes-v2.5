@@ -3,8 +3,7 @@
 Usage: python3 -I mcc.py [--user U --pass P] GET <path> | POST <path> k=v [k=v ...]
 Logs in as the installer admin from test-accounts.env unless --user/--pass are given; prints the page as text."""
 import html, http.cookiejar, os, re, sys, urllib.parse, urllib.request
-import os as _os
-BASE = _os.environ.get("MCC_BASE") or "http://127.0.0.1:" + _os.environ.get("MCC_WEB_PORT", "4567")
+BASE = os.environ.get("MCC_BASE") or "http://127.0.0.1:%s" % os.environ.get("MCC_WEB_PORT", "4567")
 here = os.path.dirname(os.path.abspath(__file__))
 env = dict(l.strip().split("=", 1) for l in open(os.path.join(here, "test-accounts.env")) if "=" in l)
 args = sys.argv[1:]

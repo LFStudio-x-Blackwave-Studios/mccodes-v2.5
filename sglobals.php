@@ -48,9 +48,10 @@ if (!isset($_SESSION['started']))
 ob_start();
 require 'global_func.php';
 $domain = determine_game_urlbase();
+$game_scheme = game_url_scheme();
 if (!isset($_SESSION['loggedin']) || $_SESSION['loggedin'] == 0)
 {
-    $login_url = "https://{$domain}/login.php";
+    $login_url = "{$game_scheme}://{$domain}/login.php";
     header("Location: {$login_url}");
     exit;
 }
@@ -124,7 +125,7 @@ if ($ir['force_logout'] > 0)
     		 WHERE `userid` = {$userid}");
     session_unset();
     session_destroy();
-    $login_url = "https://{$domain}/login.php";
+    $login_url = "{$game_scheme}://{$domain}/login.php";
     header("Location: {$login_url}");
     exit;
 }

@@ -2,6 +2,8 @@
 # Fresh start: copy the game files (repo root) into dev/site and recreate the (tmpfs) database.
 set -euo pipefail
 cd "$(dirname "$0")"
+# Isolation: COMPOSE_PROJECT_NAME, MCC_WEB_PORT, MCC_DB_PORT and MCC_SUBNET pick a separate stack (defaults: mcc25, 4567, 33067, 10.250.67.0/24)
+. ./paypal-env.sh
 # Game files are the repo root, minus our own folders
 REPO=$(cd .. && pwd)
 docker compose down -v >/dev/null 2>&1 || true

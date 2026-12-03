@@ -23,6 +23,7 @@ require 'lib/basic_error_handler.php';
 set_error_handler('error_php');
 require 'global_func.php';
 $domain = determine_game_urlbase();
+$game_scheme = game_url_scheme();
 if (!isset($_SESSION['loggedin']) || $_SESSION['loggedin'] == 0)
 {
     $login_url = game_url_scheme() . "://{$domain}/login.php";

@@ -405,7 +405,7 @@ function gang_staff_kick(): void
  */
 function gang_forums(): void
 {
-    global $db, $ir, $gangdata, $domain;
+    global $db, $ir, $gangdata, $domain, $game_scheme;
     $q =
             $db->query(
                     "SELECT `ff_id`, `ff_name`
@@ -436,7 +436,7 @@ function gang_forums(): void
     }
     $db->free_result($q);
     ob_get_clean();
-    $forum_url = "https://{$domain}/forums.php?viewforum={$r['ff_id']}";
+    $forum_url = "{$game_scheme}://{$domain}/forums.php?viewforum={$r['ff_id']}";
     header("Location: {$forum_url}");
     exit;
 }
