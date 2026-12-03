@@ -3,6 +3,9 @@
 # which sets COMPOSE_FILE=compose.yml:compose.paypal.yml. Default runs don't load this file.
 services:
   web:
+    environment:
+      # The handlers post back over HTTPS to ipnpb.paypal.com by default; the mock only speaks http
+      MCC_PAYPAL_IPN_URL: http://ipnpb.paypal.com/cgi-bin/webscr
     extra_hosts:
       - "www.paypal.com:${MCC_PAYPAL_IP}"
       - "ipnpb.paypal.com:${MCC_PAYPAL_IP}"

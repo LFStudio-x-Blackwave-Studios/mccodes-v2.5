@@ -38,7 +38,7 @@ If you become a donator to {$set['game_name']}, you will receive
 <input type="hidden" name="notify_url"
 	value="{$game_scheme}://{$domain}/ipn_donator.php" />
 <input type="hidden" name="cn" value="Your Player ID" />
-<input type="hidden" name="currency_code" value="USD" />
+<input type="hidden" name="currency_code" value="{$set['currcode']}" />
 <input type="hidden" name="tax" value="0" />
 <input type="image" src="https://www.paypal.com/en_US/i/btn/x-click-but21.gif"
 	border="0" name="submit"
@@ -62,7 +62,7 @@ If you become a donator to {$set['game_name']}, you will receive
 <input type="hidden" name="notify_url"
 	value="{$game_scheme}://{$domain}/ipn_donator.php" />
 <input type="hidden" name="cn" value="Your Player ID" />
-<input type="hidden" name="currency_code" value="USD" />
+<input type="hidden" name="currency_code" value="{$set['currcode']}" />
 <input type="hidden" name="tax" value="0" />
 <input type="image" src="https://www.paypal.com/en_US/i/btn/x-click-but21.gif"
 	border="0" name="submit"
@@ -86,13 +86,13 @@ If you become a donator to {$set['game_name']}, you will receive
 <input type="hidden" name="notify_url"
 	value="{$game_scheme}://{$domain}/ipn_donator.php" />
 <input type="hidden" name="cn" value="Your Player ID" />
-<input type="hidden" name="currency_code" value="USD" />
+<input type="hidden" name="currency_code" value="{$set['currcode']}" />
 <input type="hidden" name="tax" value="0" />
 <input type="image" src="https://www.paypal.com/en_US/i/btn/x-click-but21.gif"
 	border="0" name="submit"
 	alt="Make payments with PayPal - it's fast, free and secure!" />
 </form>
-<b>4th Offer ($5.00 pack):</b><ul>
+<b>4th Offer (5.00 {$set['currcode']} pack):</b><ul>
 <li>{$fiftK} game money</li>
 <li>75 crystals</li>
 <li>80 IQ, the hardest stat to get in the game!</li>
@@ -112,13 +112,13 @@ If you become a donator to {$set['game_name']}, you will receive
 <input type="hidden" name="notify_url"
 	value="{$game_scheme}://{$domain}/ipn_donator.php" />
 <input type="hidden" name="cn" value="Your Player ID" />
-<input type="hidden" name="currency_code" value="USD" />
+<input type="hidden" name="currency_code" value="{$set['currcode']}" />
 <input type="hidden" name="tax" value="0" />
 <input type="image" src="https://www.paypal.com/en_US/i/btn/x-click-but21.gif"
 	border="0" name="submit"
 	alt="Make payments with PayPal - it's fast, free and secure!" />
 </form>
-<b>5th Offer ($10.00 pack):</b><ul>
+<b>5th Offer (10.00 {$set['currcode']} pack):</b><ul>
 <li>{$thirtfvK} game money</li>
 <li>160 crystals</li>
 <li>180 IQ, the hardest stat to get in the game!</li>
@@ -138,7 +138,7 @@ If you become a donator to {$set['game_name']}, you will receive
 <input type="hidden" name="notify_url"
 	value="{$game_scheme}://{$domain}/ipn_donator.php" />
 <input type="hidden" name="cn" value="Your Player ID" />
-<input type="hidden" name="currency_code" value="USD" />
+<input type="hidden" name="currency_code" value="{$set['currcode']}" />
 <input type="hidden" name="tax" value="0" />
 <input type="image" src="https://www.paypal.com/en_US/i/btn/x-click-but21.gif"
 	border="0" name="submit"

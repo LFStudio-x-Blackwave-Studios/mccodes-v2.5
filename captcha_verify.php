@@ -34,7 +34,9 @@ function parse_bgcolor(): array
     }
     return [hexdec($p1), hexdec($p2), hexdec($p3)];
 }
+require_once __DIR__ . '/global_func.php';
 session_name('MCCSID');
+set_session_cookie_params();
 session_start();
 if (!isset($_SESSION['started']))
 {

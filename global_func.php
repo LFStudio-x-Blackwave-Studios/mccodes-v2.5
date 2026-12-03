@@ -987,8 +987,8 @@ function imagelog_add(string $text): void
  */
 function request_csrf_code(string $formid): string
 {
-    // Generate the token
-    $token = md5((string)mt_rand());
+    // Generate the token from a cryptographically secure source
+    $token = bin2hex(random_bytes(16));
     // Insert/Update it
     $issue_time = time();
     $_SESSION["csrf_{$formid}"] =
@@ -1033,7 +1033,7 @@ function verify_csrf_code(string $formid, string $code): bool
         if ($token['issued'] + $expiry > time())
         {
             // It's ok, check the contents
-            $verified = ($token['token'] === $code);
+            $verified = hash_equals((string)$token['token'], $code);
         } // don't need an else case - verified = false
         // Remove the token before finishing
         unset($_SESSION["csrf_{$formid}"]);
@@ -1060,12 +1060,46 @@ function verify_csrf_code(string $formid, string $code): bool
  */
 function verify_user_password(string $input, string $salt, string $pass): bool
 {
-    return ($pass === encode_password($input, $salt));
+    if (is_password_hash($pass))
+    {
+        return password_verify($input, $pass);
+    }
+    // Legacy hashes from before password_hash(): salted md5, or the plain md5 of v2 (no salt)
+    $legacy = ($salt === '') ? md5($input) : encode_password($input, $salt);
+    return hash_equals($pass, $legacy);
 }
 
 /**
- * Given a password and a salt, encode them to the form which is stored in
- * the game's database.
+ * Hash a password for storage. New hashes carry their own salt, so pass_salt is stored as ''.
+ *
+ * @param string $password The password, without slashes.
+ * @return string The hash to store in users.userpass.
+ */
+function hash_user_password(string $password): string
+{
+    return password_hash($password, PASSWORD_DEFAULT);
+}
+
+/**
+ * Whether a stored users.userpass value was made by password_hash() (as opposed to a legacy md5 hash).
+ */
+function is_password_hash(string $pass): bool
+{
+    return password_get_info($pass)['algoName'] !== 'unknown';
+}
+
+/**
+ * Whether a stored hash should be replaced on the next successful log-in:
+ * every legacy md5 hash, and password_hash() hashes made with older options.
+ */
+function user_password_needs_rehash(string $pass): bool
+{
+    return !is_password_hash($pass) || password_needs_rehash($pass, PASSWORD_DEFAULT);
+}
+
+/**
+ * Given a password and a salt, encode them the legacy (md5) way.
+ * Only used to check old hashes; new passwords go through hash_user_password().
  *
  * @param string $password 		The password to be encoded
  * @param string $salt			The user's unique pass salt
@@ -1092,7 +1126,7 @@ function encode_password(string $password, string $salt, bool $already_md5 = fal
  */
 function generate_pass_salt(): string
 {
-    return substr(md5((string)microtime(true)), 0, 8);
+    return bin2hex(random_bytes(4));
 }
 
 /**
@@ -1109,6 +1143,23 @@ function game_url_scheme(): string
                 || (isset($_SERVER['SERVER_PORT']) && (int) $_SERVER['SERVER_PORT'] === 443)
                 || (!empty($_SERVER['HTTP_X_FORWARDED_PROTO']) && $_SERVER['HTTP_X_FORWARDED_PROTO'] === 'https');
     return $is_https ? 'https' : 'http';
+}
+
+/**
+ * Flags for the game's session cookie. Call before every session_start():
+ * HttpOnly and SameSite=Lax always, Secure when the request came over HTTPS.
+ */
+function set_session_cookie_params(): void
+{
+    if (session_status() !== PHP_SESSION_NONE || headers_sent())
+    {
+        return;
+    }
+    session_set_cookie_params([
+        'httponly' => true,
+        'samesite' => 'Lax',
+        'secure' => game_url_scheme() === 'https',
+    ]);
 }
 
 function determine_game_urlbase(): string

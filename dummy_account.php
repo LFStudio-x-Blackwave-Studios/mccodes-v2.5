@@ -51,34 +51,84 @@ if (file_exists('ipbans/' . $IP))
             Your IP has been banned, there is no way around this.
             </span></body></html>");
 }
-$username =
-        (isset($_POST['username'])
-                && preg_match(
-                        "/^[a-z0-9_]+([\\s]{1}[a-z0-9_]|[a-z0-9_])+$/i",
-                        $_POST['username'])
-                && ((strlen($_POST['username']) < 32)
-                        && (strlen($_POST['username']) >= 3)))
-                ? stripslashes($_POST['username']) : '';
-if (!empty($username))
+/**
+ * A free demo username: the game name made safe for the sign-up rule (letters, digits,
+ * underscores, single spaces) and kept short, then _ and a random number.
+ * Returns '' if no free name turned up.
+ */
+function demo_username(): string
 {
-    
-    
-    // Check Gender
-    
-   
-    $sm = 10000;
-    
-    $e_username = $db->escape($username);
-    $q =
-            $db->query(
-                    "SELECT COUNT(`userid`)
-                     FROM `users`
-                     WHERE `username` = '{$e_username}'
-                     OR `login_name` = '{$e_username}'");
-    
-    $u_check = $db->fetch_single($q);
+    global $db, $set;
+    $prefix = html_entity_decode((string) $set['game_name'], ENT_QUOTES, 'ISO-8859-1');
+    $prefix = preg_replace('/[^A-Za-z0-9_ ]+/', '_', $prefix);
+    $prefix = trim(substr(preg_replace('/ +/', ' ', $prefix), 0, 20));
+    if ($prefix === '')
+    {
+        $prefix = 'Demo';
+    }
+    for ($try = 0; $try < 10; $try++)
+    {
+        $name = $prefix . '_' . random_int(100, 999999);
+        $e_name = $db->escape($name);
+        $q = $db->query(
+                "SELECT COUNT(`userid`)
+                 FROM `users`
+                 WHERE `username` = '{$e_name}'
+                 OR `login_name` = '{$e_name}'");
+        $taken = $db->fetch_single($q);
+        $db->free_result($q);
+        if (!$taken)
+        {
+            return $name;
+        }
+    }
+    return '';
+}
 
+if (isset($_POST['password']))
+{
+    if (!isset($_POST['verf']) || !is_string($_POST['verf'])
+            || !verify_csrf_code('demo_signup', stripslashes($_POST['verf'])))
+    {
+        echo "Your sign-up has been blocked for your security. Please use the form again.<br />
+		&gt; <a href='dummy_account.php'>Back</a>";
+        register_footer();
+    }
+    // The captcha follows the sign-up setting, as on register.php
+    if ($set['regcap_on'])
+    {
+        if (empty($_SESSION['captcha']) || !isset($_POST['captcha'])
+                || $_SESSION['captcha'] != $_POST['captcha'])
+        {
+            unset($_SESSION['captcha']);
+            echo "Captcha Test Failed<br />
+			&gt; <a href='dummy_account.php'>Back</a>";
+            register_footer();
+        }
+        unset($_SESSION['captcha']);
+    }
+    // At most demo_ip_limit demo accounts per address per day (default 3)
+    $demo_limit = (int) ($set['demo_ip_limit'] ?? 3);
+    $e_ip = $db->escape((string) $_SERVER['REMOTE_ADDR']);
+    $q = $db->query(
+            "SELECT COUNT(`userid`)
+             FROM `users`
+             WHERE `account_type` = 'Demo' AND `lastip_signup` = '{$e_ip}'
+             AND `signedup` > " . (time() - 86400));
+    $made_today = (int) $db->fetch_single($q);
     $db->free_result($q);
+    if ($made_today >= $demo_limit)
+    {
+        echo "Too many demo accounts have been made from your address today. Please try again tomorrow.<br />
+		&gt; <a href='login.php'>Back</a>";
+        register_footer();
+    }
+
+    $sm = 10000;
+
+    $username = demo_username();
+    $e_username = $db->escape($username);
+    $u_check = ($username === '') ? 1 : 0;
     $base_pw =
             (isset($_POST['password']) && is_string($_POST['password']))
                     ? stripslashes($_POST['password']) : '';
@@ -87,7 +137,7 @@ if (!empty($username))
                     ? stripslashes($_POST['cpassword']) : '';
     if ($u_check > 0)
     {
-        echo "Username already in use. Choose another.<br />
+        echo "No free demo username was found. Please try again.<br />
 		&gt; <a href='dummy_account.php'>Back</a>";
     }
 
@@ -131,10 +181,9 @@ if (!empty($username))
                 register_footer();
             }
         }
-        $salt = generate_pass_salt();
-        $e_salt = $db->escape($salt);
-        $encpsw = encode_password($base_pw, $salt);
-        $e_encpsw = $db->escape($encpsw);
+        // password_hash() carries its own salt, so pass_salt stays empty
+        $e_salt = '';
+        $e_encpsw = $db->escape(hash_user_password($base_pw));
         $db->query(
                 "INSERT INTO `users`
                  (`username`, `login_name`, `userpass`, `level`,
@@ -165,8 +214,17 @@ if (!empty($username))
 }
 else
 {
-    
-$dummyrand=rand(100,999999);
+    if ($set['regcap_on'])
+    {
+        /** @noinspection SpellCheckingInspection */
+        $chars               =
+                "123456789abcdefghijklmnpqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ!?\\/%^";
+        $len                 = strlen($chars);
+        $_SESSION['captcha'] = '';
+        for ($i = 0; $i < 6; $i++)
+            $_SESSION['captcha'] .= $chars[rand(0, $len - 1)];
+    }
+    $demo_csrf = request_csrf_html('demo_signup');
     echo "<h3>{$set['game_name']} Dummy Account</h3>";
 	echo"<br><h3>Your username will be given once a Password is provided</h3>";
     echo "<form action=dummy_account.php method=post>
@@ -174,8 +232,7 @@ $dummyrand=rand(100,999999);
                 <tr>
                     <td width='30%'></td>
                     <td width='40%'>
-                    	<input type='hidden' name='username'
-                    	 value='{$set['game_name']}_$dummyrand' />
+                    	{$demo_csrf}
                     </td>
                     <td width='30%'><div id='usernameresult'></div></td>
                 </tr>
@@ -195,8 +252,17 @@ $dummyrand=rand(100,999999);
                     </td>
                     <td><div id='cpasswordresult'></div></td>
                 </tr>
-                
-                
+                ";
+    if ($set['regcap_on'])
+    {
+        echo "<tr>
+				<td colspan='3'>
+					<img src='captcha_verify.php?bgcolor=C3C3C3' /><br />
+					<input type='text' name='captcha' />
+				</td>
+			  </tr>";
+    }
+    echo "
 			<tr>
 				<td colspan='3' align='center'>
 					<input type='submit' value='Submit' />

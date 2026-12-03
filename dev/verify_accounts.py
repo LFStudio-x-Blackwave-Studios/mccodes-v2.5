@@ -149,7 +149,7 @@ def _():
     assert "<h3>Userlist" in b2, "normal player can't see the list either"
     return "demo blocked; normal player sees the list"
 
-@steps("demo: a game name with a hyphen still lets visitors make a demo account", known="K18")
+@steps("demo: a game name with a hyphen still lets visitors make a demo account (K18)")
 def _():
     old = setting("game_name")
     set_settings(A, game_name="Wreckage-City")
@@ -200,13 +200,13 @@ def pack_fields(page, kind, pack):
             return f["action"], d
     raise AssertionError(f"no {kind} pack {pack} button on {page}")
 
-def ipn(handler, item_name, amount, txn, receiver=None, currency="USD", status="Completed"):
+def ipn(handler, item_name, amount, txn, receiver=None, currency=None, status="Completed"):
     data = {"mc_gross": amount, "protection_eligibility": "Eligible", "payer_id": "TESTPAYER01", "payment_date": "12:00:00 Dec 03, 2026 GMT",
             "payment_status": status, "charset": "windows-1252", "first_name": "Test", "mc_fee": "0.40", "notify_version": "3.9",
             "payer_status": "verified", "business": receiver or setting("paypal"), "quantity": "1", "verify_sign": "local-test",
             "payer_email": "buyer@example.test", "txn_id": txn, "payment_type": "instant", "last_name": "Buyer",
             "receiver_email": receiver or setting("paypal"), "payment_fee": "", "receiver_id": "TESTRECEIVER", "txn_type": "web_accept",
-            "item_name": item_name, "mc_currency": currency, "item_number": "", "residence_country": "GB", "handling_amount": "0.00",
+            "item_name": item_name, "mc_currency": currency or setting("currcode"), "item_number": "", "residence_country": "GB", "handling_amount": "0.00",
             "transaction_subject": "", "payment_gross": amount, "shipping": "0.00", "ipn_track_id": "local" + txn[-6:]}
     n0 = len(mock_log())
     st, h, b = Session().raw(handler, data)
@@ -238,11 +238,17 @@ def _():
     return (f"item_name {d['item_name']}, amount {d['amount']} {d['currency_code']} (game currcode {setting('currcode')}), "
             f"notify_url {d['notify_url']}, return {d['return']}")
 
-@steps("paypal: buttons bill in the game's currency code (currcode)", known="K19")
+@steps("paypal: buttons bill in the game's currency code (currcode) (K19)")
 def _():
     need_mock()
     _, d = pack_fields("donator.php", "DP", 1)
-    _, w = pack_fields("willpotion.php", "WP", 1)
+    # willpotion.php only shows its buttons once willp_item is set (K21)
+    old = setting("willp_item")
+    sql("update settings set conf_value=(select itmid from items where itmname='Will Potion' limit 1) where conf_name='willp_item'")
+    try:
+        _, w = pack_fields("willpotion.php", "WP", 1)
+    finally:
+        sql(f"update settings set conf_value='{old}' where conf_name='willp_item'")
     cc = setting("currcode")
     assert d["currency_code"] == cc and w["currency_code"] == cc, (f"currcode is {cc} but donator.php sends "
                                                                    f"{d['currency_code']} and willpotion.php sends {w['currency_code']}")
@@ -281,7 +287,7 @@ def _():
     assert diff == {"money": 15000, "crystals": 75, "donatordays": 55, "IQ": 80}, diff
     return str(diff)
 
-@steps("paypal: donator pack 3 gives the IQ the page promises", known="K20")
+@steps("paypal: donator pack 3 gives the IQ the page promises (K20)")
 def _():
     need_mock()
     st, page = P.get("donator.php")
@@ -316,23 +322,27 @@ def rejected(title, handler, kind, pack, amount, **kw):
 rejected("paypal: duplicate txn_id is not credited twice", "ipn_donator.php", "DP", 1, "3.00", txn=f"DP1{RUN}A")
 rejected("paypal: wrong receiver_email is refused", "ipn_donator.php", "DP", 1, "3.00", receiver="someone-else@example.test")
 rejected("paypal: wrong amount (pack 1 for 1.00) is refused", "ipn_donator.php", "DP", 1, "1.00")
-rejected("paypal: game currency (currcode GBP) is refused by the USD-only handler", "ipn_donator.php", "DP", 1, "3.00", currency="GBP")
+rejected("paypal: a currency other than the game's currcode (USD on a GBP game) is refused (K19)", "ipn_donator.php", "DP", 1, "3.00", currency="USD")
 rejected("paypal: payment_status Pending is refused", "ipn_donator.php", "DP", 1, "3.00", status="Pending")
 rejected("paypal: item_name for another host is refused", "ipn_donator.php", "DP", 1, "3.00", item_name=f"evil.example|DP|1|{PID}")
 rejected("paypal: INVALID from PayPal is refused", "ipn_donator.php", "DP", 1, "3.00", mode="INVALID")
 
-@steps("paypal: with willp_item unset (install default 0) a will potion payment is not taken for nothing", known="K21")
+@steps("paypal: with willp_item unset (install default 0) a will potion payment is not taken for nothing (K21)")
 def _():
     need_mock()
     set_settings(A, willp_item=0)
-    _, d = pack_fields("willpotion.php", "WP", 1)
+    st, page = P.get("willpotion.php"); clean(page, "willpotion.php with willp_item 0")
+    assert "item_name" not in page and "not on sale" in page, f"buy buttons still shown: {body(page, 160)}"
+    item_name = f"{BASE.split('//', 1)[1]}|WP|1|{PID}"
     txn = f"WP0{RUN}A"
-    ipn("ipn_wp.php", d["item_name"], "1.00", txn)
+    ipn("ipn_wp.php", item_name, "1.00", txn)
     acc = one(f"select dpAMNT from willps_accepted where dpTXN='{txn}'")
     ghost = one(f"select inv_id, inv_qty from inventory where inv_userid={PID} and inv_itemid=0")
     assert not acc and not ghost, (f"payment recorded as accepted ({acc}) and the buyer got inventory row {ghost} "
                                    f"for item 0, which doesn't exist")
-    return "refused"
+    logged = one(f"select action from stafflog where action like '%txn {txn}%'")
+    assert logged, "the refused payment was not logged with its txn"
+    return f"no buttons; not credited; logged: {logged['action'][:90]}"
 
 @steps("paypal: staff Basic Settings sets willp_item to the Will Potion")
 def _():

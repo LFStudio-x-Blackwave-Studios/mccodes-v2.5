@@ -488,6 +488,24 @@ CREATE TABLE `imagelog` (
 -- --------------------------------------------------------
 
 --
+-- Table structure for table `login_attempts`
+-- (failed log-ins, for the throttle in authenticate.php; limits are the
+-- login_max_ip and login_max_account settings, per 15 minutes)
+--
+
+CREATE TABLE `login_attempts` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `ip` varchar(45) NOT NULL DEFAULT '',
+  `login_name` varchar(255) NOT NULL DEFAULT '',
+  `attempt_time` int(11) NOT NULL DEFAULT 0,
+  PRIMARY KEY (`id`),
+  KEY `ip_time` (`ip`, `attempt_time`),
+  KEY `login_time` (`login_name`(191), `attempt_time`)
+) ENGINE=MyISAM DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
 -- Table structure for table `imarketaddlogs`
 --
 
@@ -889,7 +907,10 @@ INSERT INTO `settings` (`conf_id`, `conf_name`, `conf_value`, `data_type`) VALUE
 (11, 'staff_pad', 'Here you can store notes for all staff to see.', 'string'),
 (12, 'willp_item', '0', 'int'),
 (13, 'jquery_location', 'js/jquery-1.7.1.min.js', 'string'),
-(14, 'use_timestamps_over_crons', '1', 'int');
+(14, 'use_timestamps_over_crons', '1', 'int'),
+(15, 'login_max_ip', '30', 'int'),
+(16, 'login_max_account', '10', 'int'),
+(17, 'demo_ip_limit', '3', 'int');
 
 -- --------------------------------------------------------
 
@@ -1298,7 +1319,8 @@ ALTER TABLE `crystalxferlogs`
 -- Indexes for table `dps_accepted`
 --
 ALTER TABLE `dps_accepted`
-  ADD PRIMARY KEY (`dpID`);
+  ADD PRIMARY KEY (`dpID`),
+  ADD UNIQUE KEY `dpTXN` (`dpTXN`(64));
 
 --
 -- Indexes for table `events`
@@ -1578,7 +1600,8 @@ ALTER TABLE `users_roles`
 -- Indexes for table `willps_accepted`
 --
 ALTER TABLE `willps_accepted`
-  ADD PRIMARY KEY (`dpID`);
+  ADD PRIMARY KEY (`dpID`),
+  ADD UNIQUE KEY `dpTXN` (`dpTXN`(64));
 
 --
 -- AUTO_INCREMENT for dumped tables
@@ -1858,7 +1881,7 @@ ALTER TABLE `referals`
 -- AUTO_INCREMENT for table `settings`
 --
 ALTER TABLE `settings`
-  MODIFY `conf_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=15;
+  MODIFY `conf_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=18;
 
 --
 -- AUTO_INCREMENT for table `shopitems`

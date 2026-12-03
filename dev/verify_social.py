@@ -496,10 +496,17 @@ def _png(w=4, h=4):
 
 PNG = _png()
 
+def upload_fields(s):
+    """Hidden fields (the CSRF token) of the upload form on preferences.php, as a browser would send them."""
+    st, b = s.get("preferences.php?action=uploadAvatar"); clean(b, "upload form")
+    f = next((f for f in parse_forms(b) if "attackimageuploader.php" in f["action"]), None)
+    assert f, f"no upload form: {body(b, 160)}"
+    return {x["name"]: x["value"] for x in f["fields"] if x["type"] == "hidden"}
+
 @steps("upload: a small valid PNG becomes the player's image and shows in the side panel")
 def _():
     setu("attack_image='', jail=0", P2)
-    st, b = S2.upload("attackimageuploader.php", {}, {"files[]": ("dot.png", PNG, "image/png")})
+    st, b = S2.upload("attackimageuploader.php", upload_fields(S2), {"files[]": ("dot.png", PNG, "image/png")})
     clean(b, "upload png")
     assert U("attack_image", P2) == "dot.png", f"attack_image {U('attack_image', P2)!r}: {body(b)}"
     st, h, img = S2.raw(f"images/display_pic/{P2}/dot.png")
@@ -512,7 +519,7 @@ def _():
 def _():
     setu("guild_points=20, jail=0", P2)
     n0 = int(one("select count(*) c from imagelog")["c"])
-    st, b = S2.upload("attackimageuploader.php", {}, {"files[]": ("notes.png", b"just some text, not an image\n", "image/png")})
+    st, b = S2.upload("attackimageuploader.php", upload_fields(S2), {"files[]": ("notes.png", b"just some text, not an image\n", "image/png")})
     clean(b, "upload fake png")
     rc, out = web(f"ls images/display_pic/{P2}/notes.png")
     assert rc != 0, "the fake file was stored"
@@ -520,11 +527,11 @@ def _():
     assert int(one("select count(*) c from imagelog")["c"]) == n0 + 1, "no imagelog row"
     return "refused, not stored, guild_points 20->15, imagelog row"
 
-@steps("upload: a refused file from a player with no team points jails them cleanly", known="K28")
+@steps("upload: a refused file from a player with no team points jails them cleanly (K28)")
 def _():
     setu("guild_points=0, jail=0, jail_reason=''", P3)
     n0 = int(one("select count(*) c from imagelog")["c"])
-    st, b = S3.upload("attackimageuploader.php", {}, {"files[]": ("notes.png", b"plain text\n", "image/png")})
+    st, b = S3.upload("attackimageuploader.php", upload_fields(S3), {"files[]": ("notes.png", b"plain text\n", "image/png")})
     j, why = int(U("jail", P3)), U("jail_reason", P3)
     n1 = int(one("select count(*) c from imagelog")["c"])
     setu("jail=0", P3)

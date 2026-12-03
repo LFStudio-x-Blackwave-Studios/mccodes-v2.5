@@ -11,12 +11,18 @@ if [ "${SQL_MODE:-loose}" != strict ]; then
   docker compose exec -T db mysql -uroot -prootpass1 -e "SET GLOBAL sql_mode='NO_ENGINE_SUBSTITUTION'" 2>/dev/null
 fi
 ./install.sh
+# The checks make many demo accounts from one address; lift the per-IP daily limit (default 3) for the run.
+docker compose exec -T db mysql -uroot -prootpass1 mccv2 -e "UPDATE settings SET conf_value='1000' WHERE conf_name='demo_ip_limit'" 2>/dev/null
 # As shipped, v2.5 needed upgrade/imagelog.sql run through the staff upgrader here (K4); the fix puts it in sql/mccodes.sql.
 python3 -I verify_seed.py
 [ -f verify_play.py ] && python3 -I verify_play.py || true
 # Extended checks (docs/verification-extended.md). Each writes out/verify-<name>.json.
 # verify_crons.py switches the game to real-crontab mode, so it runs last and switches it back.
 for v in verify_accounts.py verify_social.py verify_economy.py verify_staff.py verify_crons.py; do
+  [ -f "$v" ] && python3 -I "$v" || true
+done
+# Security regression checks (docs/security-fixes/). Each writes out/verify-sec_<group>.json.
+for v in verify_sec_*.py; do
   [ -f "$v" ] && python3 -I "$v" || true
 done
 python3 -I crawl.py site "out/crawl-seeded" 2000 || true
