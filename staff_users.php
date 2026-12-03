@@ -388,7 +388,7 @@ function edit_user_form(): void
     	<br />
 		{$set['famchoice']} Points: <input type='number' name='guild_points' value='{$itemi['guild_points']}' />
     	<br />
-    	Level: <input type='text' name='number' value='{$itemi['level']}' />
+    	Level: <input type='text' name='level' value='{$itemi['level']}' />
     	<br />
     	{$set['money']}: \$<input type='number' name='money' value='{$itemi['money']}' />
     	<br />

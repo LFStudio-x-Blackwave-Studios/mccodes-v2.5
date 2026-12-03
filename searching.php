@@ -200,19 +200,16 @@ $res = $db->query("SELECT * FROM s_areas WHERE level <= {$ir['level']} AND Locke
     $outcome = "<p style=\"padding: 3px; color: #ff0000\"><fieldset><legend class='legend'><b>Bad Outcome:</b></legend><h3><p style=\"text-align: center;\"><center><table class=\"table\" style=\"margin: 0 auto 0 auto; border: solid #333333 1px; padding: 5px;\"><tr><td><p><span style=\"color: #ff0000; width: 300px;\">{$row['outcome']}</p></span></tr></td></table></fieldset></center></h3>";
   }
   elseif ($row['type'] == "keycode") {
-	$db->query($db, "UPDATE users SET keycode=keycode+1 WHERE id = ". sqlesc($ir['userid']) ."");
+    // Unfinished in 2.5: there is no keycode column or smessage.php yet, so show the text as a neutral outcome.
     $outcome = "<p><span style=\"color: #00aa00;\">{$row['outcome']}</p></span>";
-	header("Location: smessage.php");
-	exit;
   }
   else {
-    $db->query($db, "SELECT type, attack FROM s_outcomes WHERE attack > 1 LIMIT 1");
-    $db->query($db, "UPDATE `users` SET hp = maxhp, energy = maxenergy, will = maxwill WHERE user_level=0");
-    $db->query($db, "UPDATE `users` SET hospital = 0, brave = maxbrave WHERE user_level=0");
+    $db->query("UPDATE `users` SET hp = maxhp, energy = maxenergy, will = maxwill WHERE user_level=0");
+    $db->query("UPDATE `users` SET hospital = 0, brave = maxbrave WHERE user_level=0");
 	//$db->query($db, "UPDATE users SET npcattack='yes' WHERE userid = ". sqlesc($ir['userid']) ."");
 	//$cost = rand(10,1000);
 	//$db->query($db, "UPDATE users SET npccash = npccash+$cost WHERE userid = ". sqlesc($ir['userid']) ."");
-    header("Location: attack.php?ID=".urlencode($row['outcome']));
+    header("Location: attack.php?ID=".(int)$row['outcome']);
     exit;
   }
 

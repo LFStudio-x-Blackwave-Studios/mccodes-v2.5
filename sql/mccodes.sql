@@ -29,7 +29,9 @@ SET time_zone = "+00:00";
 
 CREATE TABLE `announcements` (
   `a_text` text NOT NULL,
-  `a_time` int(11) NOT NULL DEFAULT 0
+  `a_time` int(11) NOT NULL DEFAULT 0,
+  `poster` varchar(255) NOT NULL DEFAULT '',
+  `legend` varchar(255) NOT NULL DEFAULT ''
 ) ENGINE=MyISAM DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 -- --------------------------------------------------------

@@ -124,7 +124,7 @@ if (check_access(['manage_roles', 'manage_staff'])) {
               {$even} <a href='staff_roles.php?action=remove'>Delete Staff Role</a>{$end}<br>
         ";
     }
-    if (check_access('manage_staff')) {
+    if (check_access('manage_roles')) {
         echo "
               {$odd} <a href='staff_roles.php?action=grant'>Grant Staff Role</a>{$end}<br>
               {$even} <a href='staff_roles.php?action=revoke'>Revoke Staff Role</a>{$end}<br>

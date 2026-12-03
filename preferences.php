@@ -583,7 +583,7 @@ return $bytes . ' B';
 function folderSize($dir){
 $count_size = 0;
 $count = 0;
-$dir_array = scandir($dir);
+$dir_array = is_dir($dir) ? scandir($dir) : [];
   foreach($dir_array as $key=>$filename){
     if($filename!=".." && $filename!="."){
        if(is_dir($dir."/".$filename)){
@@ -624,7 +624,7 @@ print "<fieldset class='field_set1'><legend class='legend1'>Your Options</legend
 
 
 $dirname = "images/display_pic/$ir[userid]/";
-$images = scandir($dirname);
+$images = is_dir($dirname) ? scandir($dirname) : [];
 $ignore = Array(".", "..","index.php","index.html");
 
 
@@ -701,8 +701,7 @@ if(isset($_POST['delete'])){
 global $db,$userid, $ir,$h;
 $delete_code = request_csrf_code('prefs_delete_image');
 $path    = 'images/display_pic/'.$ir['userid'].'/';
-$files = scandir($path);
-$files = array_diff(scandir($path), array('.', '..'));
+$files = is_dir($path) ? array_diff(scandir($path), array('.', '..')) : [];
 foreach($files as $newvar){
   $ext = pathinfo($newvar, PATHINFO_EXTENSION);
   if($ext=='pdf' || $ext=='zip' || $ext=='docx'|| $ext=='txt'|| $ext=='odf'|| $ext=='sql' || $ext=='html' || $ext=='php'){

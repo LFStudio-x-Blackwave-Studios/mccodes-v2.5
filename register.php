@@ -76,6 +76,13 @@ if (!empty($username))
         }
         unset($_SESSION['captcha']);
     }
+    if (!isset($_POST['verf'])
+            || !verify_csrf_code('register', stripslashes((string) $_POST['verf'])))
+    {
+        echo "Your sign-up form expired. Please try again.<br />
+			&gt; <a href='register.php'>Back</a>";
+        register_footer();
+    }
     if (!isset($_POST['email']) || !valid_email(stripslashes($_POST['email'])))
     {
         echo "Sorry, the email is invalid.<br />
@@ -225,6 +232,7 @@ else
 
     echo "<h3>{$set['game_name']} Registration</h3><center>";
     echo "<form action=register.php method=post>
+            " . request_csrf_html('register') . "
             <table width='75%' class='table' cellspacing='1'>
                 <tr>
                     <td width='30%'>Username</td>

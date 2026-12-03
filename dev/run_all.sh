@@ -22,7 +22,7 @@ for v in verify_accounts.py verify_social.py verify_economy.py verify_staff.py v
   [ -f "$v" ] && python3 -I "$v" || true
 done
 # Security regression checks (docs/security-fixes/<group>.md). Each writes out/verify-sec_<group>.json.
-for v in verify_sec_*.py; do
+for v in verify_sec_*.py verify_followups.py; do
   [ -f "$v" ] && python3 -I "$v" || true
 done
 python3 -I crawl.py site "out/crawl-seeded" 2000 || true
