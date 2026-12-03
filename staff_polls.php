@@ -9,7 +9,7 @@ declare(strict_types=1);
 
 global $ir, $h;
 require_once('sglobals.php');
-if (check_access('manage_polls')) {
+if (!check_access('manage_polls')) {
     echo 'You cannot access this area.
     <br />&gt; <a href="index.php">Go Home</a>';
     $h->endpage();
@@ -130,6 +130,7 @@ function startpollsub(): void
             (isset($_POST['choice10']))
                     ? $db->escape(strip_tags(stripslashes($_POST['choice10'])))
                     : '';
+    $hidden = (isset($_POST['hidden']) && $_POST['hidden'] === '1') ? 1 : 0;
     if (empty($question) || empty($choice1) || empty($choice2))
     {
         echo 'You must input a question and atleast two answers.<br />
@@ -145,7 +146,7 @@ function startpollsub(): void
                      VALUES('1', '$question', '$choice1', '$choice2',
                      '$choice3', '$choice4', '$choice5', '$choice6',
                      '$choice7', '$choice8', '$choice9' ,'$choice10',
-                     '{$_POST['hidden']}')");
+                     '{$hidden}')");
     echo 'New Poll Started.<br />
     &gt; <a href="staff.php">Go Home</a>';
     $h->endpage();
@@ -207,9 +208,23 @@ function endpoll(): void
             exit;
         }
         $db->free_result($q);
+        // Record the winning choice (most votes, lowest number on a tie; 0 if nobody voted)
+        $pq = $db->query('SELECT * FROM `polls` WHERE `id` = ' . $_POST['poll']);
+        $pr = $db->fetch_row($pq);
+        $db->free_result($pq);
+        $winner = 0;
+        $best = 0;
+        for ($i = 1; $i <= 10; $i++)
+        {
+            if ($pr['choice' . $i] !== '' && (int)$pr['voted' . $i] > $best)
+            {
+                $best = (int)$pr['voted' . $i];
+                $winner = $i;
+            }
+        }
         $db->query(
                 "UPDATE `polls`
-                 SET `active` = '0'
+                 SET `active` = '0', `winner` = {$winner}
                  WHERE `id` = {$_POST['poll']}");
         echo 'Poll closed.<br />
         &gt; <a href="staff.php">Go Home</a>';

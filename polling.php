@@ -15,9 +15,15 @@ $_POST['poll'] =
         (isset($_POST['poll']) && is_numeric($_POST['poll']))
                 ? abs(intval($_POST['poll'])) : '';
 $_POST['choice'] =
-        (isset($_POST['choice']) && is_numeric($_POST['choice']))
+        (isset($_POST['choice']) && is_numeric($_POST['choice'])
+                && abs(intval($_POST['choice'])) >= 1 && abs(intval($_POST['choice'])) <= 10)
                 ? abs(intval($_POST['choice'])) : '';
-$ir['voted'] = unserialize($ir['voted']);
+// A player who never voted has '' here, which unserialize() turns into false (K24)
+$ir['voted'] = ($ir['voted'] !== '') ? unserialize($ir['voted'], ['allowed_classes' => false]) : [];
+if (!is_array($ir['voted']))
+{
+    $ir['voted'] = [];
+}
 if (!$_POST['choice'] || !$_POST['poll'])
 {
     echo "&gt; <a href='polls_view.php'>View Old Polls</a>";
@@ -25,7 +31,15 @@ if (!$_POST['choice'] || !$_POST['poll'])
 echo "<hr />\n";
 if ($_POST['choice'] && $_POST['poll'])
 {
-    if ($ir['voted'][$_POST['poll']])
+    if (!isset($_POST['verf']) || !is_string($_POST['verf'])
+            || !verify_csrf_code('polling', $_POST['verf']))
+    {
+        echo "This vote has been blocked for your security.<br />
+		&gt; <a href='polling.php'>Try again</a>";
+        $h->endpage();
+        exit;
+    }
+    if (!empty($ir['voted'][$_POST['poll']]))
     {
         echo "You've already voted in this poll.<br />
 		&gt; <a href='explore.php'>Back</a>";
@@ -74,9 +88,10 @@ else
     }
     else
     {
+        $vote_code = request_csrf_code('polling');
         while ($r = $db->fetch_row($q))
         {
-            if ($ir['voted'][$r['id']])
+            if (!empty($ir['voted'][$r['id']]))
             {
                 echo "<br />
     			<table cellspacing='1' width='75%' class='table'>
@@ -135,6 +150,7 @@ else
             {
                 echo "<br />
             <form action='polling.php' method='post'>
+				<input type='hidden' name='verf' value='{$vote_code}' />
 				<input type='hidden' name='poll' value='{$r['id']}' />
 				<table cellspacing='1' width='75%' class='table'>
 					<tr>

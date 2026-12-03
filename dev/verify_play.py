@@ -34,6 +34,13 @@ def U(col, who=P_USER):
 def setu(sqlset, who=P_USER):
     sql(f"update users set {sqlset} where login_name='{who}'")
 
+def follow(page, pattern):
+    """Open page, then the first link on it matching pattern (action links carry a CSRF token)."""
+    st, b = P.get(page); clean(b, page)
+    m = re.search(r"href=['\"]?(" + pattern + r"[^'\" >]*)", b)
+    assert m, f"no link ~ {pattern} on {page}: {body(b)}"
+    return P.get(m.group(1).replace("&amp;", "&"))
+
 A = Session(ENV["ADMIN_USER"], ENV["ADMIN_PASS"])
 P = Session(P_USER, P_PASS)
 PID = int(U("userid"))
@@ -55,7 +62,7 @@ def _():
 @step("player: crime runs, spends brave, pays or jails")
 def _():
     b0, m0, x0 = int(U("brave")), int(U("money")), float(U("exp"))
-    st, b = P.get("docrime.php?c=1"); clean(b, "docrime")
+    st, b = follow("criminal.php", r"docrime\.php\?c=1&"); clean(b, "docrime")
     b1, m1, x1, j1 = int(U("brave")), int(U("money")), float(U("exp")), int(U("jail"))
     assert b1 == b0 - 1, f"brave {b0}->{b1}: {body(b)}"
     assert m1 > m0 or j1 > 0 or "fail" in b.lower(), f"no outcome: money {m0}->{m1} jail {j1}: {body(b)}"
@@ -65,14 +72,14 @@ def _():
 def _():
     setu("jail=0, hospital=0")
     m0 = int(U("money"))
-    st, b = P.get("education.php?cstart=1"); clean(b, "education")
+    st, b = follow("education.php", r"education\.php\?cstart=1&"); clean(b, "education")
     c, d, m1 = U("course"), U("cdays"), int(U("money"))
     assert c == "1" and m1 == m0 - 100, f"course {c} days {d} money {m0}->{m1}: {body(b)}"
     return f"course {c}, cdays {d}, money {m0}->{m1}"
 
 @step("player: job interview/hire")
 def _():
-    st, b = P.get("job.php?interview=1"); clean(b, "job")
+    st, b = follow("job.php", r"job\.php\?interview=1&"); clean(b, "job")
     j, r = U("job"), U("jobrank")
     assert j == "1", f"job {j} rank {r}: {body(b)}"
     st, b = P.get("job.php"); clean(b, "job view")
@@ -81,7 +88,7 @@ def _():
 @step("player: bank buy account, deposit, withdraw")
 def _():
     m0 = int(U("money"))
-    st, b = P.get("bank.php?buy"); clean(b, "bank buy")
+    st, b = follow("bank.php", r"bank\.php\?buy"); clean(b, "bank buy")
     bm = int(U("bankmoney"))
     assert bm >= 0 and int(U("money")) == m0 - 50000, f"bankmoney {bm} money {m0}->{U('money')}: {body(b)}"
     st, b = P.submit("bank.php", "deposit", deposit=10000); clean(b, "deposit")
@@ -120,7 +127,7 @@ def _():
     setu("will=10")
     inv = one(f"select inv_id from inventory i join items t on t.itmid=i.inv_itemid where inv_userid={PID} and itmname='Will Potion'")
     assert inv, "no potion in inventory"
-    st, b = P.get(f"itemuse.php?ID={inv['inv_id']}"); clean(b, "itemuse")
+    st, b = follow("inventory.php", f"itemuse\\.php\\?ID={inv['inv_id']}&"); clean(b, "itemuse")
     w = int(U("will")); mw = int(U("maxwill"))
     assert w > 10, f"will still {w}: {body(b)}"
     return f"will 10->{w} (max {mw})"
@@ -203,7 +210,7 @@ def _():
 
 @step("player: buy house via estate.php?property=3")
 def _():
-    st, b = P.get("estate.php?property=3"); clean(b, "estate buy")
+    st, b = follow("estate.php", r"estate\.php\?property=3&"); clean(b, "estate buy")
     assert U("maxwill") == "150", f"maxwill {U('maxwill')}: {body(b)}"
     return f"maxwill now {U('maxwill')}"
 
@@ -282,7 +289,9 @@ def _():
     while turns < 80:
         if "attackbeat.php" in b:  # win screen offers forms: mug (attackwon), beat up (attackbeat), leave (attacktake)
             ending = "attackbeat.php"
-            st, b = P.submit("attack.php?ID=1" if False else nxt_url, "attackbeat.php"); clean(b, ending); break
+            # post the form on this page; reloading the turn link would replay it (its token is spent)
+            f = next(f for f in parse_forms(b) if "attackbeat.php" in f["action"])
+            st, b = P.post(f["action"].replace("&amp;", "&"), {}); clean(b, ending); break
         end = re.findall(r"href=['\"]?(attack(?:won|lost|beat|take)\.php\?[^'\" >]+)", b)
         if end:
             ending = end[0].replace("&amp;", "&")

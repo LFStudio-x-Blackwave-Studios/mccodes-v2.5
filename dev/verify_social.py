@@ -64,7 +64,7 @@ def _():
     G["app"] = a["appID"]
     return f"application {a}"
 
-@steps("gangs: the president accepts the application", known="K22")
+@steps("gangs: the president accepts the application (K22)")
 def _():
     if "app" not in G:
         raise Skip("no application")
@@ -211,7 +211,7 @@ def _():
     assert gang_of(P3) == 0, f"still in gang: {body(b)}"
     return "tester3 kicked, gang -> 0"
 
-@steps("combat: losing a fight ends on attacklost.php and is logged", known="K17")
+@steps("combat: losing a fight ends on attacklost.php and is logged (K17)")
 def _():
     sql(f"update users set gang=0 where userid in ({P2},{P3})")
     ready(P3, P2, strong=[P2], weak=[P3])
@@ -246,7 +246,7 @@ def _():
     assert f"attack.php?ID={BOT['id']}" in b, body(b)
     return "Challenge link shown"
 
-@steps("battle tent: a player loses to the bot; nothing is recorded", known="K17")
+@steps("battle tent: a player loses to the bot; nothing is recorded (K17)")
 def _():
     if not BOT:
         raise Skip("no bot")
@@ -258,7 +258,7 @@ def _():
     assert end == "attacklost.php" and n == "0" and int(U("money", P3)) == m0, f"{end}, beaten rows {n}: {body(b, 200)}"
     return "lost; no challengesbeaten row, no bounty"
 
-@steps("battle tent: beating the bot pays the bounty and records challengesbeaten", known="K23")
+@steps("battle tent: beating the bot pays the bounty and records challengesbeaten (K23)")
 def _():
     if not BOT:
         raise Skip("no bot")
@@ -277,24 +277,22 @@ def _():
 
 # ---------------------------------------------------------------- polls, newspaper, announcements
 
-@steps("polls: staff with the manage_polls permission can open staff_polls.php", known="K29")
+@steps("polls: staff with the manage_polls permission can open staff_polls.php (K29)")
 def _():
     st, b = A.get("staff_polls.php?action=spoll")
     assert "You cannot access this area" not in b and "name='question'" in b, f"Administrator refused: {body(b, 120)}"
-    return "form shown"
-
-PS = {}
+    uid = make_player(A, "pollstaff", player_pw("pollstaff"))
+    if not one(f"select id from users_roles where userid={uid}"):
+        sql(f"insert into users_roles (userid, staff_role) values ({uid}, 3)")
+    st, b = Session("pollstaff", player_pw("pollstaff")).get("staff_polls.php?action=spoll")
+    assert "You cannot access this area" in b, f"an Assistant (no manage_polls) got in: {body(b, 120)}"
+    return "Administrator sees the form; an Assistant without manage_polls is refused"
 
 def poll_staff():
-    """An Assistant (role 3, no manage_polls) is the only kind of staff the inverted gate lets in."""
-    if "s" not in PS:
-        uid = make_player(A, "pollstaff", player_pw("pollstaff"))
-        if not one(f"select id from users_roles where userid={uid}"):
-            sql(f"insert into users_roles (userid, staff_role) values ({uid}, 3)")
-        PS["s"] = Session("pollstaff", player_pw("pollstaff"))
-    return PS["s"]
+    """Staff with manage_polls: the Administrator."""
+    return A
 
-@steps("polls: staff starts a poll through staff_polls.php (as an Assistant, see K29)")
+@steps("polls: staff starts a poll through staff_polls.php")
 def _():
     sql("update polls set active='0'")
     st, b = poll_staff().submit("staff_polls.php?action=spoll", "startpoll", question=f"Best city {RUN}?", choice1="Harbour", choice2="Downtown", hidden=0)
@@ -305,7 +303,7 @@ def _():
 
 POLL = lambda: one(f"select * from polls where question='Best city {RUN}?'")
 
-@steps("polls: a player votes once", known="K24")
+@steps("polls: a player votes once (K24)")
 def _():
     p = POLL()
     if not p:
@@ -322,7 +320,14 @@ def _():
     p = POLL()
     if not p or p["votes"] == "0":
         raise Skip("the first vote did not land (K24), so a second vote can't be tried")
-    st, b = S2.post("polling.php", {"poll": p["id"], "choice": 1}); clean(b, "second vote")
+    # A vote needs the booth's token, which the booth only shows next to a poll you haven't voted in:
+    # open a second poll so a ballot (and its token) is on the page, then send it for the first poll.
+    sql(f"insert into polls (active, question, choice1, choice2) values ('1', 'Second ballot {RUN}', 'x', 'y')")
+    st, b = S2.get("polling.php")
+    f = next((f for f in parse_forms(b) if f["action"] == "polling.php"), None)
+    sql(f"delete from polls where question='Second ballot {RUN}'")
+    assert f, f"no ballot on the booth: {body(b)}"
+    st, b = post_form(S2, "polling.php", f, poll=p["id"], choice=1); clean(b, "second vote")
     p1 = POLL()
     assert "already voted" in b and p1["votes"] == p["votes"], f"{p} -> {p1}: {body(b)}"
     return "You've already voted"
@@ -338,7 +343,7 @@ def _():
     assert POLL()["votes"] == p["votes"], "a vote landed in a closed poll"
     return "active 0, no more votes counted"
 
-@steps("polls: the closed poll shows on polls_view.php", known="K30")
+@steps("polls: the closed poll shows on polls_view.php (K30)")
 def _():
     if not POLL():
         raise Skip("no poll")

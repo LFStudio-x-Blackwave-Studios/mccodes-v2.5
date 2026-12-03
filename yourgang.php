@@ -844,7 +844,7 @@ function gang_staff_apps(): void
         csrf_stdverify('yourgang_staff_apps', 'staff&amp;act2=apps');
         $aq =
                 $db->query(
-                        "SELECT `appUSER`, `username`
+                        "SELECT `appUSER`, `username`, `u`.`gang`
                          FROM `applications` AS `a`
                          INNER JOIN `users` AS `u`
                          ON `a`.`appUSER` = `u`.`userid`
