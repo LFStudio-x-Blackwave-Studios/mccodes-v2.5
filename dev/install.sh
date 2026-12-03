@@ -2,7 +2,7 @@
 # Runs the upstream web installer exactly as a person would: GET diagnostics, GET config form, POST the form.
 set -euo pipefail
 cd "$(dirname "$0")"
-B=http://127.0.0.1:4567
+B=${MCC_BASE:-http://127.0.0.1:${MCC_WEB_PORT:-4567}}
 [ -f test-accounts.env ] || { echo "ADMIN_USER=mccadmin"; echo "ADMIN_PASS=$(openssl rand -hex 8)"; } > test-accounts.env
 . ./test-accounts.env
 J=$(mktemp)
