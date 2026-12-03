@@ -90,11 +90,7 @@ else
                  WHERE `userid` = {$mem['userid']}");
     }
 
-    // Dynamically determine HTTP vs HTTPS
-    $is_https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
-                || (isset($_SERVER['SERVER_PORT']) && (int) $_SERVER['SERVER_PORT'] === 443)
-                || (!empty($_SERVER['HTTP_X_FORWARDED_PROTO']) && $_SERVER['HTTP_X_FORWARDED_PROTO'] === 'https');
-    $protocol = $is_https ? 'https://' : 'http://';
+    $protocol = game_url_scheme() . '://';
 
     $loggedin_url = $protocol . determine_game_urlbase() . '/loggedin.php';
     header("Location: {$loggedin_url}");

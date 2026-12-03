@@ -15,13 +15,13 @@ Security findings are not listed here. They have been shared privately with the 
 | K3 | Blocker | Strict SQL mode (the MySQL 8 / MariaDB default) breaks sign-up, staff "Create user" and creating a gang | Inherited | Fixed |
 | K4 | Major | Staff panel home page crashes on a fresh install (`imagelog` table missing) | New | Fixed |
 | K5 | Major | `estate.php` returns HTTP 500 once any house is better than yours | New | Fixed |
-| K6 | Major | Staff "Fire Cron" button never works | New | Open |
-| K7 | Major | Logout and logged-out redirects always go to `https://`, which breaks plain-http installs | Inherited | Open |
-| K8 | Minor | Welcome page shows the currency as `&#163;` instead of `£` | New | Open |
-| K9 | Minor | "My Contacts" and "Add Contact" links go to `contactlist.php`, which was removed (404) | New | Open |
-| K10 | Minor | The moved installer folder holds a broken `index.php` and an installer that fatals | New | Open |
-| K11 | Minor | Pages that crash when opened without their expected input | Mixed | Open |
-| K12 | Minor | Staff can't create a job whose rank has a requirement of 0 (form silently reloads) | Inherited | Open |
+| K6 | Major | Staff "Fire Cron" button never works | New | Fixed |
+| K7 | Major | Logout and logged-out redirects always go to `https://`, which breaks plain-http installs | Inherited | Fixed |
+| K8 | Minor | Welcome page shows the currency as `&#163;` instead of `£` | New | Fixed |
+| K9 | Minor | "My Contacts" and "Add Contact" links go to `contactlist.php`, which was removed (404) | New | Fixed |
+| K10 | Minor | The moved installer folder holds a broken `index.php` and an installer that fatals | New | Fixed |
+| K11 | Minor | Pages that crash when opened without their expected input | Mixed | Fixed |
+| K12 | Minor | Staff can't create a job whose rank has a requirement of 0 (form silently reloads) | Inherited | Fixed |
 | K13 | Note | Repo hygiene: the shipped `.gitignore` excludes the installer, LICENSE, README and SQL | New | Open |
 | K14 | Note | Shipped `docker-compose.yml` needs PHP extensions added by hand | New | Open |
 | K15 | Major | Players made with staff "Create user" become Demo accounts | New | Fixed |
@@ -91,10 +91,12 @@ Security findings are not listed here. They have been shared privately with the 
 - **Buying still works:** `estate.php?property=N` is fine (we bought a house that way). Only the list is broken.
 - **Fixed:** `estate.php` prints the description only when there is one. No schema change: if a `hDESCRIPT` column is added later (with a field in the staff house form), it will show up.
 
-### K6. Staff "Fire Cron" never works (Major, new)
+### K6. Staff "Fire Cron" never works (Major, new; fixed)
 
 - **What happens:** `staff.php:72` reads `if ($set='use_timestamps_over_crons' > 0)`. That is an assignment, not a comparison, and it is always true. So the page always says "Currently running Cronjobs" and stops.
-- **Status:** found by reading the code; the crawl did not press the button.
+- **Status:** found by reading the code, then confirmed by a check that presses the button.
+- **Also broken underneath:** with the condition fixed, `crons/CronHandler.php` answered "Access denied", because it expects the crontab secret code. v2 has the same problem; it only worked there when timestamp mode had already loaded the handler.
+- **Fixed:** the condition reads the setting, the admin check runs first, and the page defines `CRON_OVERRIDE` before running the cron, as cronless mode does. While timestamp mode is on, the page still refuses, now with a message that says why: the game already runs its crons on page loads, so firing one by hand would run it twice.
 
 ### K7. Redirects hard-code `https://` (Major for local and plain-http installs, inherited)
 
@@ -102,15 +104,19 @@ Security findings are not listed here. They have been shared privately with the 
 - **Evidence:**
   - After logout, `index.php` answered `302 → https://127.0.0.1:4567/login.php`.
   - The shipped `docker-compose.yml` maps port 443, but `php:8.3-apache` has no TLS set up, so logout goes nowhere.
-- **Workaround locally:** open `/login.php` yourself.
+- **Fixed:** a new helper, `game_url_scheme()` in `global_func.php`, picks http or https the way `authenticate.php` already did (HTTPS, port 443, or `X-Forwarded-Proto: https` from a proxy). `globals.php`, `logout.php`, `macro2.php` and `authenticate.php` all use it.
 
 ### K8. Welcome page shows `&#163;` (Minor, new)
 
 `loggedin.php:124` runs `htmlspecialchars()` on `$set['currsymb']`. The installer stores the symbol as an HTML entity (default `&#163;`), so the welcome page prints `Money: &#163;1,431,766`. The side panel shows `£` correctly.
 
+**Fixed:** the welcome page prints the stored symbol as-is, the same way the header does.
+
 ### K9. Links to the removed `contactlist.php` (Minor, new)
 
 v2.5 removed `contactlist.php`, but `mailbox.php:30` and `viewuser.php:243` still link to it (404). The `contactlist` table and `mailbox.php:190` still use the data.
+
+**Fixed:** `contactlist.php` is restored from v2, with two PHP 8 fixes so a missing `action` or `ID` doesn't turn into a 500 page under the 2.5 error handler. Adding, listing and removing a contact are checked.
 
 ### K10. Moved installer folder (Minor, new)
 
@@ -118,7 +124,12 @@ v2.5 removed `contactlist.php`, but `mailbox.php:30` and `viewuser.php:243` stil
   - Opening `<folder>/installer.php` gives `Failed opening required 'global_func.php'`.
   - The `index.php` it writes there (`installer.php:895-966`) starts `<?php <style…`, so it is a PHP parse error.
 - **Reachability:** both stay reachable from the web. (Apache can read the folder even though it is created with `0700`, because Apache made it.)
-- **Fix:** move the installer outside the web root, or delete it and write `installer.lock`.
+- **Fixed, keeping the creator's backup folder:**
+  - The installer finds the game root (it may be running from the backup folder) and refuses to run once `installer.lock` is there. It checks only the lock, not `config.php`, so an install that failed partway can still be re-run, as `READ ME FIRST.txt` says.
+  - `installer.lock` is now always written after a successful install. Before, it was only written when the move failed.
+  - The backup folder name is cleaned to letters, digits, `-` and `_`, with `installer_backup` as the default.
+  - The `index.php` written into the folder is plain HTML now, not a parse error.
+- **Checked:** after install, the backup copy of the installer prints a one-line "already installed" message, its `index.php` loads, and `installer.php` is gone from the root.
 
 ### K11. Pages that crash on missing input (Minor)
 
@@ -131,9 +142,13 @@ v2.5 removed `contactlist.php`, but `mailbox.php:30` and `viewuser.php:243` stil
 
 These are rough edges, not broken features. The normal links always pass the input.
 
+**Fixed:** each page now handles the missing input. `imadd.php` says "Invalid Item ID", the captcha image draws with no text, `login_options.php` exits when it isn't included by `login.php`, and the theme creator shows its "requires an action" message without a warning. The crawl now finds no errors on any page, logged in or out.
+
 ### K12. Job ranks can't have a 0 requirement (Minor, inherited)
 
 `staff_jobs.php:105-108` checks the requirements with `!empty()`. A requirement of `0` counts as empty, so the form just reloads with no message. Use 1 or more.
+
+**Fixed:** the requirement fields are already cleaned to 0 when missing, so the three `!empty()` checks on them (new job, new rank, edit rank) are removed. Name, description and pay are still required.
 
 ### K13. Shipped `.gitignore` (Note, new)
 
@@ -160,6 +175,9 @@ Copy these files over your game's copies:
 - `crons/classes/CronFiveMinute.php` (delete the old `CronFiveMinute (1).php`)
 - `crons/classes/CronOneDay.php`
 - `register.php`, `dummy_account.php`, `staff_users.php`, `creategang.php`, `estate.php`
+- For K6 to K12: `staff.php`, `global_func.php`, `globals.php`, `logout.php`, `macro2.php`, `authenticate.php`, `loggedin.php`, `contactlist.php` (new), `imadd.php`, `captcha_verify.php`, `login_options.php`, `staff_themecreator.php`, `staff_jobs.php`
+
+`installer.php` only matters for new installs. If you already installed and the installer is in a backup folder, delete that folder, or create an empty `installer.lock` file in the game folder.
 
 No database change is needed. If the staff home page crashes, run `imagelog` from **Staff panel → Install/Upgrade SQLS** once.
 

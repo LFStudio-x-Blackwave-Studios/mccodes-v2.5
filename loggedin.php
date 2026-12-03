@@ -121,7 +121,7 @@ if ($jailMins > 0) {
 
 $crystalsLabel = htmlspecialchars((string) ($set['crystals'] ?? 'Crystals'), ENT_QUOTES, 'UTF-8');
 $moneyLabel    = htmlspecialchars((string) ($set['money'] ?? 'Money'), ENT_QUOTES, 'UTF-8');
-$currSymb      = htmlspecialchars((string) ($set['currsymb'] ?? '$'), ENT_QUOTES, 'UTF-8');
+$currSymb      = (string) ($set['currsymb'] ?? '$'); // stored as an HTML entity (e.g. &#163;), printed as-is like header.php does
 $level         = (int) ($ir['level'] ?? 1);
 $hp            = number_format((float) ($ir['hp'] ?? 0));
 $maxHp         = number_format((float) ($ir['maxhp'] ?? 0));

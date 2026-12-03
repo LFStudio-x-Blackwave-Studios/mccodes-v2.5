@@ -152,6 +152,20 @@ The full matrix afterwards:
 
 The 4 crawl errors left are the small K11 pages. With strict mode able to run the player checks for the first time, gang creation failed there too (a missing `gangAMENT`). A sweep of every insert against the schema found that and one more in the installer, and both are fixed. A demo account made through the real form under strict mode works, and `logs_cron_fails` stayed empty.
 
+## Second fix pass (K6–K12)
+
+Each fix again got a check that failed first: Fire Cron runs a cron (K6), logout and logged-out redirects keep http (K7), the welcome page shows the currency symbol (K8), contacts add/list/remove (K9), the installer is locked after setup and its backup `index.php` loads (K10), pages opened without input don't crash (K11), a job rank with 0 requirements can be created (K12).
+
+| Database | SQL mode | Staff checks | Player checks | Crawl errors (logged in / out) |
+|---|---|---|---|---|
+| MySQL 8.0 | non-strict | 13/13 | 31/31 | 0 / 292, 0 / 119 |
+| MySQL 8.0 | strict (default) | 13/13 | 31/31 | 0 / 292, 0 / 119 |
+| MariaDB 10.11 | non-strict | 13/13 | 31/31 | 0 / 292, 0 / 119 |
+| MariaDB 10.11 | strict (default) | 13/13 | 31/31 | 0 / 292, 0 / 119 |
+| MariaDB 10.6 | non-strict | 13/13 | 31/31 | 0 / 292, 0 / 119 |
+
+Fixing K6 uncovered a second problem under it, the same in v2: the cron handler wanted the crontab secret code and answered "Access denied". That's fixed too.
+
 ## Not covered yet (next pass)
 
 The automated checks didn't reach these. They need a human, a second player or more setup:

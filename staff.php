@@ -68,21 +68,21 @@ echo '<fieldset>
 function manually_fire_cron(): void
 {
     global $db, $h, $set;
-	
-	if ($set='use_timestamps_over_crons' > 0){
-		
-		echo "<fieldset><legend><h3><center><font color=red>!ERROR Currently running Cronjobs</h3></legend></font><br>If you wish to use Time Stamp Turn it off from Basic Settings</font></fieldset><br><br>
-		<button><a href='staff.php'>Go Back To Staff Page</a></center>";
-		$h->endpage();
-		exit();
-		
-	}
     if (!check_access('administrator')) {
         echo 'You cannot access this area.
     <br />&gt; <a href="index.php">Go Home</a>';
         $h->endpage();
         exit;
     }
+	// Timestamp mode already runs every tick on page loads, so firing one by hand would run it twice.
+	if ((int)($set['use_timestamps_over_crons'] ?? 0) > 0){
+		
+		echo "<fieldset><legend><h3><center><font color=red>!ERROR Timestamps are running the crons</h3></legend></font><br>The game already runs its crons on page loads, so firing one here would run it twice. If you wish to fire crons by hand, turn Time Stamps off from Basic Settings</font></fieldset><br><br>
+		<button><a href='staff.php'>Go Back To Staff Page</a></center>";
+		$h->endpage();
+		exit();
+		
+	}
     $get_crons = $db->query(
         'SELECT id, name FROM cron_times ORDER BY name',
     );
@@ -96,6 +96,10 @@ function manually_fire_cron(): void
             echo 'Invalid cron name given';
             $h->endpage();
             exit;
+        }
+        // An administrator is firing it, so skip the crontab secret-code check (as cronless mode does)
+        if (!defined('CRON_OVERRIDE')) {
+            define('CRON_OVERRIDE', true);
         }
         require_once __DIR__.'/crons/CronHandler.php';
         (CronHandler::getInstance($db))->run($_POST['cron'], 1);

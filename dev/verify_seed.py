@@ -111,6 +111,50 @@ def _():
     r = one("select * from forum_forums"); assert r, "no forum"
     return f"forum {r['ff_id']} {r['ff_name']} auth {r['ff_auth']}"
 
+@step("installer: archived copy is locked and its index is valid (K10)")
+def _():
+    import urllib.request
+    def get(path):
+        try:
+            r = urllib.request.urlopen("http://127.0.0.1:4567/" + path, timeout=30)
+            return r.status, r.read().decode("utf-8", "replace")
+        except urllib.error.HTTPError as e:
+            return e.code, e.read().decode("utf-8", "replace")
+    st1, b1 = get("installer_archive/installer.php")
+    assert "Fatal error" not in b1 and "Basic Diagnostic" not in b1 and "Configuration" not in b1, f"archived installer: {st1} {text(b1)[:200]}"
+    st2, b2 = get("installer_archive/index.php")
+    assert "Parse error" not in b2, f"archive index.php: {text(b2)[:200]}"
+    st3, b3 = get("installer.php")
+    assert "Basic Diagnostic" not in b3, "root installer.php still runs after install"
+    return f"archived installer {st1} ({len(b1)} bytes, no output), archive index {st2}, root installer {st3}"
+
+@step("staff: job rank with 0 requirements can be created (K12)")
+def _():
+    st, b = A.submit("staff_jobs.php?action=newjob", "newjob", jNAME="Courier", jDESC="Deliver parcels", jOWNER="Harbour Co",
+                     jrNAME="Runner", jrPAY=20, jrSTRG=0, jrLABOURG=1, jrIQG=0, jrSTRN=0, jrLABOURN=0, jrIQN=0); clean(b, "newjob 0 reqs")
+    r = one("select jID from jobs where jNAME='Courier'")
+    assert r, "job with zero requirements was not created"
+    return f"job {r['jID']} created with requirements 0/0/0"
+
+@step("staff: Fire Cron runs a cron when timestamp mode is off (K6)")
+def _():
+    sql("update settings set conf_value='0' where conf_name='use_timestamps_over_crons'")
+    try:
+        n0 = int(one("select count(*) c from logs_cron_runtimes where cron='minute-1'")["c"])
+        st, b = A.submit("staff.php?action=fire-cron", "fire-cron", cron="minute-1", submit=("submit", "")); clean(b, "fire-cron")
+        n1 = int(one("select count(*) c from logs_cron_runtimes where cron='minute-1'")["c"])
+        assert "cron fired" in b and n1 == n0 + 1, f"fired? {'cron fired' in b}, runtimes {n0}->{n1}: {text(b).split('Time is now')[-1][:200]}"
+    finally:
+        sql("update settings set conf_value='1' where conf_name='use_timestamps_over_crons'")
+    st, b = A.get("staff.php?action=fire-cron"); clean(b, "fire-cron blocked")
+    blocked = "fire" not in text(b).split("Time is now")[-1].lower() or "timestamp" in b.lower()
+    return f"fired minute-1 (runtimes {n0}->{n1}); with timestamp mode on the page explains why it won't fire: {blocked}"
+
+@step("staff: theme creator without an action shows no PHP warning (K11)")
+def _():
+    st, b = A.get("staff_themecreator.php"); clean(b, "themecreator no action")
+    return f"{st}, clean"
+
 json.dump(results, open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "out", "verify-seed.json"), "w"), indent=1)
 
 print(f"\n{sum(r['ok'] for r in results)}/{len(results)} passed")
