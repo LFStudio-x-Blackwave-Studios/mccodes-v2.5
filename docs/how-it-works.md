@@ -39,7 +39,7 @@ A code-reading guide for developers joining v2.5.
 | Output buffer | `globals.php:21` | `ob_start()`, so the error handler can wipe partial output. |
 | Error handler | `globals.php:22-23` | Loads `lib/basic_error_handler.php`, sets `error_php`. |
 | Helpers | `globals.php:24` | `require 'global_func.php'`. |
-| Auth check | `globals.php:25-31` | If `$_SESSION['loggedin']` is not set, redirect to `https://{domain}/login.php`. The scheme is hard-coded to https. |
+| Auth check | `globals.php:25-31` | If `$_SESSION['loggedin']` is not set, redirect to `{scheme}://{domain}/login.php`, where `game_url_scheme()` picks http or https from the request. (As shipped, this was hard-coded to https.) |
 | User id | `globals.php:32` | `$userid = (int)$_SESSION['userid']`. |
 | Header class | `globals.php:33` | `require 'header.php'` (defines class `headers` only). |
 | Config and DB | `globals.php:35-43` | `include 'config.php'` (gives `$_CONFIG`), defines `MONO_ON`, loads `class/class_db_{driver}.php`, `new database()`, `connect()`. `$c` is the raw mysqli link. |
@@ -103,7 +103,7 @@ A page calls `$h->endpage()` and usually `exit`. Many v2.5 pages instead call `s
   - looks up `login_name`;
   - verifies the password as `md5(salt . md5(password))` (`global_func.php:1061-1085`). Rows with no salt are migrated in place (`authenticate.php:50-63`);
   - sets `$_SESSION['loggedin'] = 1` and `$_SESSION['userid']` (`authenticate.php:75-77`);
-  - redirects to `loggedin.php`. In v2.5 it picks http or https from the request (`authenticate.php:92-99`). `globals.php` still always redirects to https.
+  - redirects to `loggedin.php`, using `game_url_scheme()` for http or https. As shipped, only this redirect detected the scheme; `globals.php`, `logout.php` and `macro2.php` were hard-coded to https.
 - `globals_nonauth.php:35-57` (new in v2.5): it expires the session after 20 minutes without a visit to a non-auth page, and rotates the session id every 3 minutes. **(inferred)** Because `globals.php` stores `started = true` and nonauth casts it to `1`, a session first started on an authed page counts as expired the first time it reaches a nonauth page. A logged-in player who opens a nonauth page more than 20 minutes after the last nonauth hit also loses the session.
 - `logout.php` wipes EXP if the player logs out mid-fight, then destroys the session.
 
@@ -274,7 +274,9 @@ v2.5 also needs daily work that no cron does yet **(inferred from the columns an
 
 ### 3.4 Manual firing
 
-`staff.php?action=fire-cron` (`staff.php:68-134`) is meant to run a chosen cron once. Line 72 reads `if ($set='use_timestamps_over_crons' > 0)`. That is an assignment, not a comparison. In PHP 8, `'use_timestamps_over_crons' > 0` is true, so the page always shows "Currently running Cronjobs" and exits. The button never works.
+`staff.php?action=fire-cron` runs a chosen cron once, for administrators. It refuses while timestamp mode is on, because the game already runs its crons on page loads and firing one would run it twice. It defines `CRON_OVERRIDE` so the handler doesn't ask for the crontab secret code.
+
+As shipped, line 72 read `if ($set='use_timestamps_over_crons' > 0)`, an assignment rather than a comparison, so the page always refused and the button never worked (fixed, K6).
 
 ---
 

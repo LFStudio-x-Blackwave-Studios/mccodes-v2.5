@@ -1099,6 +1099,18 @@ function generate_pass_salt(): string
  *
  * @return string The URL of the game.
  */
+/**
+ * The scheme the game was reached on, for building absolute redirects.
+ * Honours a TLS-terminating proxy (X-Forwarded-Proto) as well as direct HTTPS.
+ */
+function game_url_scheme(): string
+{
+    $is_https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+                || (isset($_SERVER['SERVER_PORT']) && (int) $_SERVER['SERVER_PORT'] === 443)
+                || (!empty($_SERVER['HTTP_X_FORWARDED_PROTO']) && $_SERVER['HTTP_X_FORWARDED_PROTO'] === 'https');
+    return $is_https ? 'https' : 'http';
+}
+
 function determine_game_urlbase(): string
 {
     $domain = $_SERVER['HTTP_HOST'];

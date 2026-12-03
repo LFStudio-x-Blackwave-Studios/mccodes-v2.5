@@ -11,13 +11,14 @@ MCCodes v2.5 is a community update of the open-source **MCCodes v2** browser gam
 
 ## Status
 
-The first verification pass ran on 2026-12-03 against the code exactly as shipped, on PHP 8.3 with MySQL 8.0, MariaDB 10.11 and MariaDB 10.6. The same day we fixed the five blockers it found (K1 to K5 in [known-issues](../docs/known-issues.md)).
+The first verification pass ran on 2026-12-03 against the code exactly as shipped, on PHP 8.3 with MySQL 8.0, MariaDB 10.11 and MariaDB 10.6. The same day we fixed the issues it found, K1 to K12 in [known-issues](../docs/known-issues.md).
 
-| Area | As shipped | With the K1–K5 fixes |
+| Area | As shipped | With the K1–K12 fixes |
 |---|---|---|
 | Install | Works | Works, and the staff home no longer needs a manual SQL step |
-| Staff content tools | 8/8, but only in non-strict SQL mode | 9/9 checks in strict and non-strict mode |
-| Player features | 25/27 | 28/28 checks in strict and non-strict mode |
+| Staff content tools | 8/8, but only in non-strict SQL mode | 13/13 checks in strict and non-strict mode |
+| Player features | 25/27 | 31/31 checks in strict and non-strict mode |
+| Page crawl | 5 of 287 pages with errors | 0 of 292 logged in, 0 of 119 logged out |
 | Game ticks | 5-minute refill and daily tick broken | All four ticks run |
 | Sign-up | Fails under MySQL 8 / MariaDB default strict mode | Its insert works in both modes; the form (captcha) still needs a hand test |
 

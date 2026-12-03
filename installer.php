@@ -7,8 +7,13 @@ declare(strict_types=1);
  * License: MIT License
  */
 
-if (file_exists('./installer.lock'))
+// Refuse to run once an install has finished (installer.lock is written at the end).
+// The installer may live in the game root or in the backup folder it moves itself into,
+// so look for the lock in the game root. A failed install leaves no lock, so it can be re-run.
+$mcc_root = file_exists(__DIR__ . '/global_func.php') ? __DIR__ : dirname(__DIR__);
+if (file_exists($mcc_root . '/installer.lock'))
 {
+    echo 'This game is already installed. To install again, delete installer.lock from the game folder.';
     exit;
 }
 const MONO_ON = 1;
@@ -843,14 +848,25 @@ if (substr(trim($line), -1, 1) == ';')
 	$source_file = 'installer.php';
 	$header_file = 'installer_head.php';
 	$footer_file = 'installer_foot.php';
-mkdir("{$_POST['install_file']}", 0700);
-$destination_path = "{$_POST['install_file']}/";
+// Folder name from the form: letters, digits, - and _ only, so it stays inside the game folder
+$backup_dir = preg_replace('/[^A-Za-z0-9_-]/', '', (string) ($_POST['install_file'] ?? ''));
+if ($backup_dir === '')
+{
+    $backup_dir = 'installer_backup';
+}
+if (!is_dir($backup_dir))
+{
+    mkdir($backup_dir, 0700);
+}
+// Always lock the install, whether or not the move below works
+@touch(__DIR__ . '/installer.lock');
+$destination_path = "{$backup_dir}/";
 rename($source_file, $destination_path . pathinfo($source_file, PATHINFO_BASENAME));
 
-$header_path = "{$_POST['install_file']}/";
+$header_path = "{$backup_dir}/";
 rename($header_file, $header_path . pathinfo($header_file, PATHINFO_BASENAME));
 
-$footer_path = "{$_POST['install_file']}/";
+$footer_path = "{$backup_dir}/";
 rename($footer_file, $footer_path . pathinfo($footer_file, PATHINFO_BASENAME));
 
 
@@ -895,7 +911,6 @@ rename($footer_file, $footer_path . pathinfo($footer_file, PATHINFO_BASENAME));
         require_once("$destination_path/installer_foot.php");
         $index_file =
             <<<EOF
-<?php
 <style type="text/css">
 <!--
 }
@@ -960,7 +975,6 @@ document.onmousedown=disableselect
 document.onclick=reEnable
 }
 </script>
-?>
 EOF;
      $f = fopen("$destination_path/index.php", 'w');
     fwrite($f, $index_file);

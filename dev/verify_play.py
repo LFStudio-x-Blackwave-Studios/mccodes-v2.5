@@ -150,6 +150,37 @@ def _():
     assert "Test mail body" in b or "Hello" in b, "not in admin inbox"
     return f"mail {r['mail_id']} from {r['mail_from']} to {r['mail_to']}"
 
+@step("player: welcome page shows the currency symbol, not its code (K8)")
+def _():
+    st, b = P.get("loggedin.php"); clean(b, "loggedin")
+    assert "&amp;#163;" not in b, "welcome page prints &#163; as text"
+    return "loggedin.php prints the £ entity, not &amp;#163;"
+
+@step("player: contact list add, list and remove (K9)")
+def _():
+    st, b = P.get("contactlist.php"); clean(b, "contactlist")
+    assert st == 200, f"contactlist.php {st}"
+    st, b = P.get("contactlist.php?action=add&ID=1"); clean(b, "contactlist add form")
+    st, b = P.submit("contactlist.php?action=add&ID=1", "action=add", ID=1); clean(b, "contactlist add")
+    r = one(f"select cl_ID from contactlist where cl_ADDER={PID} and cl_ADDED=1")
+    assert r, f"contact not added: {body(b)}"
+    st, b = P.get("contactlist.php"); clean(b, "contactlist list")
+    assert ENV["ADMIN_USER"] in b, "admin not shown in the list"
+    st, b = P.get(f"contactlist.php?action=remove&contact={r['cl_ID']}"); clean(b, "contactlist remove")
+    assert not one(f"select cl_ID from contactlist where cl_ID={r['cl_ID']}"), "contact not removed"
+    st, b = P.get("mailbox.php"); clean(b, "mailbox")
+    return "added admin, listed, removed; mailbox link target exists"
+
+@step("pages opened without their usual input don't crash (K11)")
+def _():
+    out = []
+    for path in ("imadd.php", "login_options.php"):
+        st, b = P.get(path); clean(b, path); out.append(f"{path} {st}")
+    anon = Session()
+    st, b = anon.get("captcha_verify.php"); clean(b, "captcha_verify")
+    out.append(f"captcha_verify.php {st} ({'png' if b.startswith(chr(0xfffd)+'PNG') or 'PNG' in b[:8] else 'not png'})")
+    return ", ".join(out)
+
 @step("player: events page")
 def _():
     st, b = P.get("events.php"); clean(b, "events")
@@ -314,15 +345,13 @@ def _():
     assert U("username") == "tester_one", f"username {U('username')}: {body(b)}"
     return "username -> tester_one"
 
-@step("player: logout then login again")
+@step("player: logout then login again, redirects keep http (K7)")
 def _():
-    try:
-        st, b = P.get("logout.php")  # redirects to https:// even on http installs (inherited from v2)
-    except Exception as e:
-        print("      note: logout redirect failed as expected on http:", str(e)[:80])
+    st, loc = P.peek("logout.php")
+    assert st in (301, 302) and (loc or "").startswith("http://127.0.0.1:4567/login.php"), f"logout redirect {st} -> {loc} (K7)"
     st, loc = P.peek("index.php")
     out = f"{st} -> {loc}"
-    assert st in (301, 302) and "login.php" in (loc or ""), f"index after logout: {out}"
+    assert st in (301, 302) and (loc or "").startswith("http://127.0.0.1:4567/login.php"), f"index after logout: {out} (K7)"
     P.login(P_USER, P_PASS)
     st, b = P.get("index.php"); clean(b, "index after relogin")
     return f"after logout index redirects {out}; relogin ok"

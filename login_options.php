@@ -1,5 +1,9 @@
 <?PHP
 global $db, $set;
+if (!isset($set) || !is_array($set))
+{
+    exit; // only meant to be included by login.php
+}
 echo "</td></tr></table><br />";
 if ($set['game_register'] == 'Yes') {
 	echo <<<EOF

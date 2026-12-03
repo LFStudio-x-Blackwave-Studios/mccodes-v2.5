@@ -9,7 +9,7 @@
 
 include "sglobals.php";
 //This contains user stuffs
-switch($_GET['action'])
+switch($_GET['action'] ?? '')
 {
 case 'newtheme': new_theme_form(); break;
 case 'newthemesub': new_theme_submit(); break;
