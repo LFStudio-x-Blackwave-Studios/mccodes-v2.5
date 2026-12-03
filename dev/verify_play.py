@@ -164,6 +164,12 @@ def _():
     st, b = P.get("monorail.php?to=1"); clean(b, "monorail back")
     return f"location {l0}->2->{U('location')}"
 
+@step("player: estate list shows houses better than yours (K5)")
+def _():
+    st, b = P.get("estate.php"); clean(b, "estate list")
+    assert st == 200 and "Flat" in b, f"status {st}: {body(b)}"
+    return "estate.php 200, Flat listed"
+
 @step("player: buy house via estate.php?property=3")
 def _():
     st, b = P.get("estate.php?property=3"); clean(b, "estate buy")
@@ -271,7 +277,7 @@ def _():
     assert j < 5, f"jail still {j}"
     return f"jail 5 -> {j}"
 
-@step("ticks: minute-5 refills energy (timestamps mode)")
+@step("ticks: minute-5 refills energy (timestamps mode, K1)")
 def _():
     setu("energy=0")
     sql("update cron_times set last_run = now() - interval 6 minute where name='minute-5'")
@@ -280,13 +286,27 @@ def _():
     assert e > 0, f"energy still {e}; minute-5 last_run {one(chr(115)+'elect last_run from cron_times where name=' + chr(39) + 'minute-5' + chr(39))}"
     return f"energy 0 -> {e}"
 
-@step("ticks: day-1 runs (timestamps mode)")
+@step("ticks: day-1 runs and does its daily work (K2)")
 def _():
-    before = one("select last_run from cron_times where name='day-1'")["last_run"]
-    st, b = P.get("index.php")
-    after = one("select last_run from cron_times where name='day-1'")["last_run"]
-    assert after != before, f"day-1 last_run unchanged at {before}"
-    return f"day-1 {before} -> {after}"
+    setu("course=1, cdays=1, bankmoney=10000000, searches=3, boxes_opened=5, jail=0, hospital=0")
+    sql(f"update userstats set strength=100 where userid={PID}")
+    before = one(f"select u.money, u.daysold, s.strength from users u join userstats s using(userid) where userid={PID}")
+    done0 = int(one(f"select count(*) c from coursesdone where userid={PID}")["c"])
+    sql("update cron_times set last_run = now() - interval 25 hour where name='day-1'")
+    P.get("index.php")
+    r = one(f"select u.money, u.bankmoney, u.course, u.daysold, u.searches, u.boxes_opened, s.strength from users u join userstats s using(userid) where userid={PID}")
+    done1 = int(one(f"select count(*) c from coursesdone where userid={PID}")["c"])
+    last = one("select last_run from cron_times where name='day-1'")["last_run"]
+    problems = []
+    if r["course"] != "0" or done1 != done0 + 1: problems.append(f"course not completed (course {r['course']}, coursesdone {done0}->{done1})")
+    if float(r["strength"]) <= float(before["strength"]): problems.append(f"no course/job stat gain ({before['strength']}->{r['strength']})")
+    if int(r["money"]) < int(before["money"]) + 50: problems.append(f"no job pay (money {before['money']}->{r['money']})")
+    if int(r["bankmoney"]) <= 10000000: problems.append(f"no bank interest ({r['bankmoney']})")
+    if r["searches"] != "25": problems.append(f"searches not reset ({r['searches']})")
+    if r["boxes_opened"] != "0": problems.append(f"lucky boxes not reset ({r['boxes_opened']})")
+    if int(r["daysold"]) != int(before["daysold"]) + 1: problems.append(f"daysold {before['daysold']}->{r['daysold']}")
+    assert not problems, "; ".join(problems) + f" (day-1 last_run {last})"
+    return f"course done, money {before['money']}->{r['money']}, bank 10000000->{r['bankmoney']}, searches 3->25, boxes 5->0, daysold +1"
 
 @step("player: preferences change display name")
 def _():

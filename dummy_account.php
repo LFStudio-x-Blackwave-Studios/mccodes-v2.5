@@ -142,12 +142,14 @@ if (!empty($username))
                  `energy`, `maxenergy`, `will`, `maxwill`, `brave`,
                  `maxbrave`, `hp`, `maxhp`, `location`, `gender`,
                  `signedup`, `email`, `bankmoney`, `lastip`,
-                 `lastip_signup`, `pass_salt`, `account_type`, `ThemeName`)
+                 `lastip_signup`, `pass_salt`, `account_type`, `ThemeName`,
+                 `display_pic`, `staffnotes`, `voted`, `user_notepad`, `guild`, `attack_image`)
                  VALUES('{$e_username}', '{$e_username}', '{$e_encpsw}', 1,
                  $sm, 0, 3, 1, 12, 12, 100, 100, 5, 5, 100, 100, 1,
                  'Male', " . time()
                         . ",'Dummy_Account@test.com', -1, '$IP',
-                 '$IP', '{$e_salt}', 'Demo', 'Default')");
+                 '$IP', '{$e_salt}', 'Demo', 'Default',
+                 '', '', '', '', '', '')");
         $i = $db->insert_id();
         $db->query(
                 "INSERT INTO `userstats`

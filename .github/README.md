@@ -11,17 +11,17 @@ MCCodes v2.5 is a community update of the open-source **MCCodes v2** browser gam
 
 ## Status
 
-The first verification pass ran on 2026-12-03, against the code exactly as shipped, on PHP 8.3 with MySQL 8.0, MariaDB 10.11 and MariaDB 10.6.
+The first verification pass ran on 2026-12-03 against the code exactly as shipped, on PHP 8.3 with MySQL 8.0, MariaDB 10.11 and MariaDB 10.6. The same day we fixed the five blockers it found (K1 to K5 in [known-issues](../docs/known-issues.md)).
 
-| Area | Result |
-|---|---|
-| Install | Works. The installer runs end to end. |
-| Staff content tools | 8/8 work. They need non-strict SQL mode to create players. |
-| Player features | 25/27 checks pass. Covered: gym, crimes, school, jobs, bank, shops, equipment, items, transfers, mail, travel, houses, forums, markets, gangs, combat. |
-| Game ticks | 1-minute and hourly ticks work. **The 5-minute refill and the daily tick are broken.** |
-| Sign-up | **Fails under the strict SQL mode that MySQL 8 and MariaDB use by default.** |
+| Area | As shipped | With the K1–K5 fixes |
+|---|---|---|
+| Install | Works | Works, and the staff home no longer needs a manual SQL step |
+| Staff content tools | 8/8, but only in non-strict SQL mode | 9/9 checks in strict and non-strict mode |
+| Player features | 25/27 | 28/28 checks in strict and non-strict mode |
+| Game ticks | 5-minute refill and daily tick broken | All four ticks run |
+| Sign-up | Fails under MySQL 8 / MariaDB default strict mode | Its insert works in both modes; the form (captcha) still needs a hand test |
 
-Full results: [docs/verification-2026-12-03.md](../docs/verification-2026-12-03.md). Bugs: [docs/known-issues.md](../docs/known-issues.md).
+Security problems are still open (see [SECURITY.md](SECURITY.md)), so 2.5 isn't ready for a public server yet. Details: [docs/verification-2026-12-03.md](../docs/verification-2026-12-03.md), [docs/known-issues.md](../docs/known-issues.md).
 
 ## Quick start (local)
 

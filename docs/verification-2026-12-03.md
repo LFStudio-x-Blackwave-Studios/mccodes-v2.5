@@ -128,6 +128,30 @@ The results don't depend on the database. They depend on strict mode.
 
 Opened `login.php` and the logged-in welcome page in a real browser. The theme, logo, bars and menu all render. One display bug: money shows as `&#163;…` on the welcome page (→ K8).
 
+## Fix pass, same day (K1–K5)
+
+After the pass above we fixed the five blockers, each against a check that failed first:
+
+| Check | Before the fix | After |
+|---|---|---|
+| Staff home loads on a fresh install (K4, no upgrader step) | FAIL, `imagelog` doesn't exist | PASS |
+| Staff "Create user" makes an Active player (K15, found while fixing K3) | FAIL, `account_type` Demo | PASS |
+| Estate list with a better house (K5) | FAIL, HTTP 500 | PASS |
+| 5-minute tick refills bars (K1) | FAIL | PASS, energy 0 → 1 |
+| Daily tick does its work (K2) | FAIL, nothing changes | PASS: course done, job paid, bank interest, searches and lucky boxes reset, `daysold` +1 |
+
+The full matrix afterwards:
+
+| Database | SQL mode | Staff checks | Player checks | Crawl errors |
+|---|---|---|---|---|
+| MySQL 8.0 | non-strict | 9/9 | 28/28 | 4 / 288 |
+| MySQL 8.0 | strict (default) | 9/9 | 28/28 | 4 / 288 |
+| MariaDB 10.11 | non-strict | 9/9 | 28/28 | 4 / 288 |
+| MariaDB 10.11 | strict (default) | 9/9 | 28/28 | 4 / 288 |
+| MariaDB 10.6 | non-strict | 9/9 | 28/28 | 4 / 288 |
+
+The 4 crawl errors left are the small K11 pages. With strict mode able to run the player checks for the first time, gang creation failed there too (a missing `gangAMENT`). A sweep of every insert against the schema found that and one more in the installer, and both are fixed. A demo account made through the real form under strict mode works, and `logs_cron_fails` stayed empty.
+
 ## Not covered yet (next pass)
 
 The automated checks didn't reach these. They need a human, a second player or more setup:

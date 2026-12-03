@@ -97,7 +97,7 @@ The properties you can buy are listed below. Click a property to buy it.<br /><b
     {
 		 echo '
         <tr>
-            <td><b><a href="estate.php?property=' . $r['hID'] . '">' . $r['hNAME'] . '</a></b><i> [' . $r['hDESCRIPT'] . ']</i></td>
+            <td><b><a href="estate.php?property=' . $r['hID'] . '">' . $r['hNAME'] . '</a></b>' . (!empty($r['hDESCRIPT']) ? '<i> [' . $r['hDESCRIPT'] . ']</i>' : '') . '</td>
             <td><a href="estate.php?property=' . $r['hID'] . '">'.$set['currsymb'].'' . money_formatter((int)$r['hPRICE']) . '</a></td>
 			<td>' . $r['hWILL'] . '</td>
         </tr>

@@ -1,6 +1,6 @@
 # Known issues in MCCodes v2.5 (as shipped)
 
-Found during the first verification pass on 2026-12-03 ([verification-2026-12-03.md](verification-2026-12-03.md)). Every item was seen on a running install unless it says otherwise. Nothing here has been changed in the code yet: the repo holds the zip exactly as shipped.
+Found during the first verification pass on 2026-12-03 ([verification-2026-12-03.md](verification-2026-12-03.md)). Every item was seen on a running install unless it says otherwise. The first commit in this repo is the zip exactly as shipped; fixes land as separate commits on top of it, and the Status column says which are done.
 
 "New" means the problem is not in the MIT v2 release ([`davemacaulay/mccodesv2`](https://github.com/davemacaulay/mccodesv2)). "Inherited" means v2 has it too.
 
@@ -8,22 +8,24 @@ Security findings are not listed here. They have been shared privately with the 
 
 ## Summary
 
-| # | Severity | Issue | New / inherited |
-|---|---|---|---|
-| K1 | Blocker | 5-minute tick never runs, so energy, will, brave and HP never refill | New |
-| K2 | Blocker | Daily tick is missing; about once an hour a player's page dies with a fatal error | New |
-| K3 | Blocker | Strict SQL mode (the MySQL 8 / MariaDB default) breaks sign-up and staff "Create user" | Inherited |
-| K4 | Major | Staff panel home page crashes on a fresh install (`imagelog` table missing) | New |
-| K5 | Major | `estate.php` returns HTTP 500 once any house is better than yours | New |
-| K6 | Major | Staff "Fire Cron" button never works | New |
-| K7 | Major | Logout and logged-out redirects always go to `https://`, which breaks plain-http installs | Inherited |
-| K8 | Minor | Welcome page shows the currency as `&#163;` instead of `£` | New |
-| K9 | Minor | "My Contacts" and "Add Contact" links go to `contactlist.php`, which was removed (404) | New |
-| K10 | Minor | The moved installer folder holds a broken `index.php` and an installer that fatals | New |
-| K11 | Minor | Pages that crash when opened without their expected input | Mixed |
-| K12 | Minor | Staff can't create a job whose rank has a requirement of 0 (form silently reloads) | Inherited |
-| K13 | Note | Repo hygiene: the shipped `.gitignore` excludes the installer, LICENSE, README and SQL | New |
-| K14 | Note | Shipped `docker-compose.yml` needs PHP extensions added by hand | New |
+| # | Severity | Issue | New / inherited | Status |
+|---|---|---|---|---|
+| K1 | Blocker | 5-minute tick never runs, so energy, will, brave and HP never refill | New | Fixed |
+| K2 | Blocker | Daily tick is missing; about once an hour a player's page dies with a fatal error | New | Fixed |
+| K3 | Blocker | Strict SQL mode (the MySQL 8 / MariaDB default) breaks sign-up, staff "Create user" and creating a gang | Inherited | Fixed |
+| K4 | Major | Staff panel home page crashes on a fresh install (`imagelog` table missing) | New | Fixed |
+| K5 | Major | `estate.php` returns HTTP 500 once any house is better than yours | New | Fixed |
+| K6 | Major | Staff "Fire Cron" button never works | New | Open |
+| K7 | Major | Logout and logged-out redirects always go to `https://`, which breaks plain-http installs | Inherited | Open |
+| K8 | Minor | Welcome page shows the currency as `&#163;` instead of `£` | New | Open |
+| K9 | Minor | "My Contacts" and "Add Contact" links go to `contactlist.php`, which was removed (404) | New | Open |
+| K10 | Minor | The moved installer folder holds a broken `index.php` and an installer that fatals | New | Open |
+| K11 | Minor | Pages that crash when opened without their expected input | Mixed | Open |
+| K12 | Minor | Staff can't create a job whose rank has a requirement of 0 (form silently reloads) | Inherited | Open |
+| K13 | Note | Repo hygiene: the shipped `.gitignore` excludes the installer, LICENSE, README and SQL | New | Open |
+| K14 | Note | Shipped `docker-compose.yml` needs PHP extensions added by hand | New | Open |
+| K15 | Major | Players made with staff "Create user" become Demo accounts | New | Fixed |
+| K16 | Minor | `cron_times` is seeded with fixed November 2026 dates, so the first page load after install catches up weeks of ticks | New | Open |
 
 ## Details
 
@@ -34,6 +36,7 @@ Security findings are not listed here. They have been shared privately with the 
   - Running `php crons/CronHandler.php cron=minute-5 code=…` prints `Class "CronFiveMinute" not found` / `Fail: minute-5`.
   - In cronless mode, energy stayed at 0 after the tick was due.
 - **Fix (tested):** rename the file to `CronFiveMinute.php`. With that one change, the next page load refilled energy 0→1, will 0→10, brave 0→1 and HP 10→43.
+- **Fixed:** the file is renamed. No other change.
 
 ### K2. Daily tick is missing (Blocker, new)
 
@@ -53,7 +56,12 @@ Security findings are not listed here. They have been shared privately with the 
   - CLI run: `Class "CronOneDay" not found` / `Fail: day-1`.
   - `cron_times.day-1` stays at its seeded date.
   - The crawl logged `Cannot declare class CronOneHour … CronOneDay.php on line 8`.
-- **Fix:** restore a real `CronOneDay` (v2's is a good base) and add the new 2.5 daily jobs to it.
+- **Fixed:** `crons/classes/CronOneDay.php` is a real `CronOneDay` again, ported from v2 into the 2.5 class style. It also resets `searches` to 25, which `searching.php` promises. Three things differ from v2 on purpose:
+  - Job pay uses an inner join on `jobranks`. v2's left join would have set money to NULL (0 in loose mode) for anyone whose job rank was deleted.
+  - Job stat gains are multiplied by the number of days being caught up. v2's formula only ever added one day's gain.
+  - A course that was deleted while a player was on it is cleared, where v2 would have crashed.
+- **Checked:** a 25-hour-old `day-1` finished a course, paid the job, added bank interest (10,000,000 → 10,000,542), reset searches 3 → 25 and lucky boxes 5 → 0, and added one day to `daysold`. `logs_cron_fails` stayed empty.
+- **Still open:** demo-account expiry has no code yet (it deletes accounts, so it needs a decision on what "expired" means first).
 
 ### K3. Strict SQL mode breaks sign-up and staff "Create user" (Blocker, inherited)
 
@@ -65,22 +73,23 @@ Security findings are not listed here. They have been shared privately with the 
   - `register.php`'s exact column list, run under strict mode: `ERROR 1364 … Field 'display_pic' doesn't have a default value`.
   - The same insert under `NO_ENGINE_SUBSTITUTION` succeeds with 6 warnings.
   - Results were the same on MySQL 8.0 and MariaDB 10.11.
-- **Workaround:** run the database with `sql_mode=NO_ENGINE_SUBSTITUTION`.
-- **Fix:** give those columns defaults in `sql/mccodes.sql`, plus an `upgrade/` SQL for existing games.
+- **Also affected:** `creategang.php` leaves out `gangs.gangAMENT`, so creating a gang failed in strict mode too (found once strict mode could get that far). The installer's admin insert left out `guild` and `attack_image`; it only worked because `sql/mccodes.sql` starts with `SET SQL_MODE = "NO_AUTO_VALUE_ON_ZERO"`, which turns strict mode off for the installer's connection.
+- **Fixed:** every insert now names those columns with an empty value, which is what loose mode stored anyway: `register.php`, `dummy_account.php`, `staff_users.php`, `creategang.php` and `installer.php`. A sweep of every `INSERT INTO … (columns)` in the code against the schema finds no others. No schema change, so existing games need nothing but the new files.
+- **Checked:** the full pass is 9/9 staff and 28/28 player on MySQL 8.0 and MariaDB 10.11 in their default strict mode. A demo account made through the real form under strict mode works, and so does `register.php`'s new column list.
 
 ### K4. Staff panel home crashes on a fresh install (Major, new)
 
 - **What happens:** `staff.php:366` reads the `imagelog` table. That table is only in `upgrade/imagelog.sql`, not in `sql/mccodes.sql`.
 - **Evidence:** `Uncaught mysqli_sql_exception: Table 'mccv2.imagelog' doesn't exist` on `staff.php`.
 - **Workaround (no code change):** the side menu still works. Open **Staff panel → Install/Upgrade SQLS**, enter the DB details and run `imagelog`. The staff home works after that.
-- **Fix:** add the `imagelog` table to `sql/mccodes.sql`.
+- **Fixed:** `sql/mccodes.sql` now creates `imagelog`. Fresh installs don't need the upgrader step. Games that already ran `upgrade/imagelog.sql` are fine as they are.
 
 ### K5. `estate.php` returns HTTP 500 once any house is better than yours (Major, new)
 
 - **What happens:** `estate.php:100` prints `$r['hDESCRIPT']`, but `houses` has no `hDESCRIPT` column. In PHP 8, "Undefined array key" is a warning, and the 2.5 error handler turns warnings into a 500 page.
 - **When it shows:** a fresh install looks fine, because the seeded "New House" has less will than the default. The page breaks as soon as staff add a better house.
 - **Buying still works:** `estate.php?property=N` is fine (we bought a house that way). Only the list is broken.
-- **Fix:** add the column (and a field for it in the staff house form), or stop printing it.
+- **Fixed:** `estate.php` prints the description only when there is one. No schema change: if a `hDESCRIPT` column is added later (with a field in the staff house form), it will show up.
 
 ### K6. Staff "Fire Cron" never works (Major, new)
 
@@ -133,6 +142,26 @@ The zip's `.gitignore` lists `config.php` (good), but also `installer.php`, `ins
 ### K14. Shipped `docker-compose.yml` needs extensions by hand (Note, new)
 
 `php:8.3-apache` has no `mysqli` or `gd`. The file's own comments say to `docker-php-ext-install mysqli gd` inside the container. The harness in [`dev/`](../dev) builds an image with both ([local-setup.md](local-setup.md)).
+
+### K15. Staff-made players become Demo accounts (Major, new)
+
+`staff_users.php` didn't set `account_type`, so new players got the column default, `Demo`. Demo accounts get the short menu and are hidden from the user list.
+
+**Fixed:** "Create user" sets `Active` for a regular member and `NPC` for an NPC, plus `ThemeName = 'Default'`.
+
+### K16. Fixed `cron_times` seed dates (Minor, new)
+
+`sql/mccodes.sql` seeds `cron_times` with dates in November 2026, where v2 seeded "now". On a fresh install, the first page load catches up every tick since those dates. On an empty game that's harmless (bars are capped, no one has a bank balance yet), but the seed should be the install time.
+
+## Updating an existing 2.5 game with these fixes
+
+Copy these files over your game's copies:
+
+- `crons/classes/CronFiveMinute.php` (delete the old `CronFiveMinute (1).php`)
+- `crons/classes/CronOneDay.php`
+- `register.php`, `dummy_account.php`, `staff_users.php`, `creategang.php`, `estate.php`
+
+No database change is needed. If the staff home page crashes, run `imagelog` from **Staff panel → Install/Upgrade SQLS** once.
 
 ## By design (not bugs, but they catch people out)
 

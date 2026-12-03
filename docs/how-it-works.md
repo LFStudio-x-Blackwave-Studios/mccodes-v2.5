@@ -255,7 +255,9 @@ The installer prints the crontab lines (`installer.php:831-835`). Output goes to
 | `hour-1` | `CronOneHour.php` | `processGangCrimes`, `resetVerifiedStatus` | Counts down `gangCHOURS`. When it hits 0, a 50/50 roll pays the gang `ocMINMONEY`-`ocMAXMONEY`, writes `oclogs`, and sends every member an event. Then sets `verified = 0` (`CronOneHour.php:44-130`). |
 | `day-1` | `CronOneDay.php` | (none that work) | **Broken:** the file declares `final class CronOneHour`, a copy of the hourly job (`CronOneDay.php:8`). `CronOneDay` never exists. **(verified)** If the hour cron already loaded in the same request, loading this file is a fatal "Cannot declare class CronOneHour" that `catch` cannot stop, so one player's page dies about once an hour. Otherwise it is a silent "class not found". Either way `day-1` never updates `cron_times`, so cronless mode retries it on every page load. |
 
-### 3.3 What v2's `CronOneDay` did (all missing in v2.5)
+> **Fixed after this guide was written:** the 5-minute file is now named `CronFiveMinute.php`, and `CronOneDay.php` is a real daily class again (v2's work below, plus the daily search reset). See [known-issues K1 and K2](known-issues.md).
+
+### 3.3 What v2's `CronOneDay` did (all missing in v2.5 as shipped)
 
 From v2 `crons/classes/CronOneDay.php:38-202`:
 
@@ -542,7 +544,7 @@ Modified files with substantial changes: `installer.php` (549 to 972 lines), `gl
 1. Add a public method to the right class in `crons/classes/` (for example `CronOneHour`). Use `$this->pendingIncrements` as "number of periods to apply", so cronless catch-up works. Call `$this->updateAffectedRowCnt()` after writes.
 2. Add the method name to the list in that class's `doFullRun()`.
 3. A new period needs: a name in `CronHandler::$crons` (`CronHandler.php:43`), a `match` arm (`CronHandler.php:100-106`), a divisor in `logCronRuntime()` (`CronHandler.php:244-250`), a row in `cron_times`, an entry in `$diffs` (`cronless_crons.php:37-54`) and a class file named exactly like the class.
-4. Before any daily task works, `crons/classes/CronOneDay.php` must declare `final class CronOneDay`, and `CronFiveMinute (1).php` must be named `CronFiveMinute.php`.
+4. The file name must match the class name exactly (`CronFiveMinute.php` for `CronFiveMinute`), because the autoloader builds the path from the class name.
 
 ### 7.5 Add a theme
 

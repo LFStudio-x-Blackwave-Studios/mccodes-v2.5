@@ -472,6 +472,22 @@ INSERT INTO `houses` (`hID`, `hNAME`, `hPRICE`, `hWILL`) VALUES
 -- --------------------------------------------------------
 
 --
+-- Table structure for table `imagelog`
+-- (was only in upgrade/imagelog.sql; staff.php reads it on every staff home load)
+--
+
+CREATE TABLE `imagelog` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `user` int(11) NOT NULL DEFAULT 0,
+  `time` int(11) NOT NULL DEFAULT 0,
+  `action` varchar(255) NOT NULL DEFAULT '',
+  `ip` varchar(15) NOT NULL DEFAULT '',
+  PRIMARY KEY (`id`)
+) ENGINE=MyISAM DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
 -- Table structure for table `imarketaddlogs`
 --
 

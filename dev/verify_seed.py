@@ -28,15 +28,22 @@ def clean(page, what):
 A = Session(ENV["ADMIN_USER"], ENV["ADMIN_PASS"])
 P_USER, P_PASS = "tester1", ENV["ADMIN_PASS"][::-1]
 
+@step("staff: home page loads on a fresh install (K4)")
+def _():
+    st, b = A.get("staff.php"); clean(b, "staff home")
+    assert st == 200, f"status {st}"
+    return "staff.php 200, no errors"
+
 @step("staff: create player tester1")
 def _():
     st, b = A.submit("staff_users.php?action=newuser", "newusersub", username=P_USER, login_name=P_USER,
                      email="tester1@example.test", userpass=P_PASS, user_level=1, level=1, money=2000000,
                      crystals=500, donatordays=0, gender="Female", strength=10, agility=10, guard=10, labour=10, iq=10)
     clean(b, "newusersub")
-    r = one(f"select u.userid,u.money,u.crystals,s.strength from users u join userstats s using(userid) where login_name='{P_USER}'")
+    r = one(f"select u.userid,u.money,u.crystals,u.account_type,u.ThemeName,s.strength from users u join userstats s using(userid) where login_name='{P_USER}'")
     assert r, "no users row"
-    return f"userid {r['userid']} money {r['money']} crystals {r['crystals']}"
+    assert r["account_type"] == "Active", f"staff-made player has account_type {r['account_type']} (should be Active, not Demo)"
+    return f"userid {r['userid']} money {r['money']} crystals {r['crystals']} account_type {r['account_type']}"
 
 @step("staff: item type + 3 items (weapon, armour, will potion)")
 def _():

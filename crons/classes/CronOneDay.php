@@ -5,13 +5,18 @@ if (!defined('CRON_FILE_INC')) {
     exit;
 }
 
-final class CronOneHour extends CronHandler
+/**
+ * Daily tick. Restored from MCCodes v2 (the 2.5 release shipped a copy of
+ * CronOneHour in this file, so no daily work ran), plus the 2.5 daily
+ * search reset.
+ */
+final class CronOneDay extends CronHandler
 {
     private static ?self $instance = null;
 
     /**
      * @param database|null $db
-     * @return self|null
+     * @return self
      */
     public static function getInstance(?database $db = null): self
     {
@@ -29,119 +34,197 @@ final class CronOneHour extends CronHandler
      */
     public function doFullRun(int $increments): void
     {
-        if ($increments > 0 && empty($this->pendingIncrements)) {
+        if (!empty($increments) && empty($this->pendingIncrements)) {
             $this->pendingIncrements = $increments;
         }
         parent::doFullRunActual([
-            'processGangCrimes',
-            'resetVerifiedStatus',
+            'updatePunishments',
+            'updateDailyTicks',
+            'processCourses',
+            'payJobWages',
+            'updateBankInterests',
+            'clearVotes',
+            'resetSearches',
         ], $this);
     }
 
     /**
      * @return void
      */
-    public function processGangCrimes(): void
+    public function clearVotes(): void
     {
-        $increments = (int)($this->pendingIncrements ?? 0);
-        $this->db->query(
-            'UPDATE gangs SET gangCHOURS = GREATEST(gangCHOURS - ' . $increments . ', 0) WHERE gangCRIME > 0'
-        );
+        $this->db->query('TRUNCATE TABLE votes');
+    }
+
+    /**
+     * Search areas (new in 2.5) allow 25 searches a day (searching.php).
+     * @return void
+     */
+    public function resetSearches(): void
+    {
+        $this->db->query('UPDATE users SET searches = 25 WHERE searches <> 25');
         $this->updateAffectedRowCnt();
+    }
 
-        $q = $this->db->query(
-            'SELECT gangID, ocSTARTTEXT, ocSUCCTEXT, ocFAILTEXT, ocMINMONEY, ocMAXMONEY, ocID, ocNAME
-            FROM gangs AS g
-            INNER JOIN orgcrimes AS oc ON g.gangCRIME = oc.ocID
-            WHERE g.gangCRIME > 0 AND g.gangCHOURS <= 0'
+    /**
+     * @return void
+     */
+    public function processCourses(): void
+    {
+        $q            = $this->db->query(
+            'SELECT userid, course FROM users WHERE cdays <= 0 AND course > 0',
         );
-
-        if (!$q) {
-            return;
-        }
-
+        $course_cache = [];
         while ($r = $this->db->fetch_row($q)) {
-            $gangId   = (int)$r['gangID'];
-            $ocId     = (int)$r['ocID'];
-            $minMoney = (int)$r['ocMINMONEY'];
-            $maxMoney = (int)$r['ocMAXMONEY'];
-            $ocName   = $this->db->escape((string)$r['ocNAME']);
-
-            // random_int() is preferred in PHP 7/8 over rand()
-            $suc = random_int(0, 1) === 1;
-
-            if ($suc) {
-                $log  = (string)$r['ocSTARTTEXT'] . (string)$r['ocSUCCTEXT'];
-                $muny = ($minMoney <= $maxMoney) ? random_int($minMoney, $maxMoney) : $minMoney;
-                $log  = $this->db->escape(str_replace('{muny}', (string)$muny, $log));
-
-                $this->db->query(
-                    'UPDATE gangs SET gangMONEY = gangMONEY + ' . $muny . ', gangCRIME = 0 WHERE gangID = ' . $gangId
+            if (!array_key_exists($r['course'], $course_cache)) {
+                $cd   = $this->db->query(
+                    'SELECT crSTR, crGUARD, crLABOUR, crAGIL, crIQ, crNAME FROM courses WHERE crID = ' . (int)$r['course'],
                 );
-                $this->updateAffectedRowCnt();
-
-                $this->db->query(sprintf(
-                    'INSERT INTO oclogs (oclOC, oclGANG, oclLOG, oclRESULT, oclMONEY, ocCRIMEN, ocTIME)
-                    VALUES (%u, %u, \'%s\', \'success\', %u, \'%s\', %u)',
-                    $ocId,
-                    $gangId,
-                    $log,
-                    $muny,
-                    $ocName,
-                    time()
-                ));
-                $i = (int)$this->db->insert_id();
-                $this->updateAffectedRowCnt();
-
-                $eventMsg = 'Your Gang\'s Organised Crime Succeeded. Go <a href="oclog.php?ID=' . $i . '">here</a> to view the details.';
+                $coud = $this->db->fetch_row($cd);
+                $this->db->free_result($cd);
+                $course_cache[$r['course']] = $coud;
             } else {
-                $log  = (string)$r['ocSTARTTEXT'] . (string)$r['ocFAILTEXT'];
-                $muny = 0;
-                $log  = $this->db->escape(str_replace('{muny}', '0', $log));
-
-                $this->db->query(
-                    'UPDATE gangs SET gangCRIME = 0 WHERE gangID = ' . $gangId
-                );
-                $this->updateAffectedRowCnt();
-
-                $this->db->query(sprintf(
-                    'INSERT INTO oclogs (oclOC, oclGANG, oclLOG, oclRESULT, oclMONEY, ocCRIMEN, ocTIME)
-                    VALUES (%u, %u, \'%s\', \'failure\', %u, \'%s\', %u)',
-                    $ocId,
-                    $gangId,
-                    $log,
-                    $muny,
-                    $ocName,
-                    time()
-                ));
-                $i = (int)$this->db->insert_id();
-                $this->updateAffectedRowCnt();
-
-                $eventMsg = 'Your Gang\'s Organised Crime Failed. Go <a href="oclog.php?ID=' . $i . '">here</a> to view the details.';
+                $coud = $course_cache[$r['course']];
             }
-
-            $qm = $this->db->query('SELECT userid FROM users WHERE gang = ' . $gangId);
-            if ($qm) {
-                while ($rm = $this->db->fetch_row($qm)) {
-                    event_add((int)$rm['userid'], $eventMsg);
-                    $this->updateAffectedRowCnt();
-                }
-                $this->db->free_result($qm);
+            if (!$coud) {
+                // Course was deleted while the player was on it: just clear it.
+                $this->db->query('UPDATE users SET course = 0 WHERE userid = ' . (int)$r['userid']);
+                $this->updateAffectedRowCnt();
+                continue;
             }
+            $this->db->query(
+                'INSERT INTO coursesdone (userid, courseid) VALUES (' . (int)$r['userid'] . ', ' . (int)$r['course'] . ')',
+            );
+            $this->updateAffectedRowCnt();
+            $upd = '';
+            $ev  = '';
+            if ($coud['crSTR'] > 0) {
+                $upd .= ', us.strength = us.strength + ' . (int)$coud['crSTR'];
+                $ev  .= ', ' . $coud['crSTR'] . ' strength';
+            }
+            if ($coud['crGUARD'] > 0) {
+                $upd .= ', us.guard = us.guard + ' . (int)$coud['crGUARD'];
+                $ev  .= ', ' . $coud['crGUARD'] . ' guard';
+            }
+            if ($coud['crLABOUR'] > 0) {
+                $upd .= ', us.labour = us.labour + ' . (int)$coud['crLABOUR'];
+                $ev  .= ', ' . $coud['crLABOUR'] . ' labour';
+            }
+            if ($coud['crAGIL'] > 0) {
+                $upd .= ', us.agility = us.agility + ' . (int)$coud['crAGIL'];
+                $ev  .= ', ' . $coud['crAGIL'] . ' agility';
+            }
+            if ($coud['crIQ'] > 0) {
+                $upd .= ', us.IQ = us.IQ + ' . (int)$coud['crIQ'];
+                $ev  .= ', ' . $coud['crIQ'] . ' IQ';
+            }
+            $ev = substr($ev, 1);
+            $this->db->query(
+                'UPDATE users AS u
+                INNER JOIN userstats AS us ON u.userid = us.userid
+                SET u.course = 0' . $upd . '
+                WHERE u.userid = ' . (int)$r['userid'],
+            );
+            $this->updateAffectedRowCnt();
+            event_add($r['userid'], 'Congratulations, you completed the ' . $coud['crNAME'] . ' and gained ' . $ev . '!');
+            $this->updateAffectedRowCnt();
         }
         $this->db->free_result($q);
     }
 
-    public function resetVerifiedStatus(): void
+    /**
+     * @return void
+     */
+    public function updateDailyTicks(): void
     {
         $this->db->query(
-            'UPDATE users SET verified = 0 WHERE verified > 0'
+            'UPDATE users SET
+             daysingang = daysingang + IF(gang > 0, ' . $this->pendingIncrements . ', 0),
+             boxes_opened = 0,
+             mailban = mailban - IF(mailban > 0, GREATEST(' . $this->pendingIncrements . ', 1), 0),
+             donatordays = donatordays - IF(donatordays > 0, GREATEST(' . $this->pendingIncrements . ', 1), 0),
+             cdays = cdays - IF(course > 0, GREATEST(' . $this->pendingIncrements . ', 1), 0)
+             WHERE gang > 0 OR mailban > 0 OR donatordays > 0 OR cdays > 0 OR boxes_opened <> 0'
+        );
+        $this->updateAffectedRowCnt();
+        $this->db->query(
+            'UPDATE users SET daysold = daysold + ' . $this->pendingIncrements . ' WHERE user_level > 0',
+        );
+        $this->updateAffectedRowCnt();
+    }
+
+    /**
+     * @return void
+     * @throws Exception
+     */
+    public function updatePunishments(): void
+    {
+        $this->db->query(
+            'UPDATE fedjail SET fed_days = GREATEST(fed_days - ' . $this->pendingIncrements . ', 0)',
+        );
+        $this->updateAffectedRowCnt();
+        $q   = $this->db->query('SELECT fed_userid FROM fedjail WHERE fed_days <= 0');
+        $ids = [];
+        while ($r = $this->db->fetch_row($q)) {
+            $ids[] = (int)$r['fed_userid'];
+        }
+        $this->db->free_result($q);
+        if (count($ids) > 0) {
+            $this->db->query(
+                'UPDATE users SET fedjail = 0 WHERE userid IN(' . implode(',', $ids) . ')',
+            );
+            $this->updateAffectedRowCnt();
+        }
+        $this->db->query('DELETE FROM fedjail WHERE fed_days <= 0');
+        $this->updateAffectedRowCnt();
+    }
+
+    /**
+     * @return void
+     * @throws Exception
+     */
+    public function payJobWages(): void
+    {
+        $this->db->query(
+            'UPDATE users AS u
+            INNER JOIN userstats AS us ON u.userid = us.userid
+            INNER JOIN jobranks AS jr ON jr.jrID = u.jobrank
+            SET u.money = u.money + (jr.jrPAY * ' . $this->pendingIncrements . '),
+            u.exp = u.exp + ((jr.jrPAY / 20) * ' . $this->pendingIncrements . '),
+            us.strength = us.strength + (jr.jrSTRG * ' . $this->pendingIncrements . '),
+            us.labour = us.labour + (jr.jrLABOURG * ' . $this->pendingIncrements . '),
+            us.IQ = us.IQ + (jr.jrIQG * ' . $this->pendingIncrements . ')
+            WHERE u.job > 0 AND u.jobrank > 0'
+        );
+        $this->updateAffectedRowCnt();
+    }
+
+    /**
+     * Bank 2% and cyber bank 7% a year, compounded daily.
+     * @return void
+     * @throws Exception
+     */
+    public function updateBankInterests(): void
+    {
+        $rates    = [
+            'bank'  => pow(1 + 2 / 100, 1 / 365.2425),
+            'cyber' => pow(1 + 7 / 100, 1 / 365.2425),
+        ];
+        $partials = [
+            'bank'  => pow($rates['bank'], $this->pendingIncrements),
+            'cyber' => pow($rates['cyber'], $this->pendingIncrements),
+        ];
+        $this->db->query(
+            'UPDATE users SET
+            bankmoney = IF(bankmoney > 0, ' . $partials['bank'] . ' * bankmoney, bankmoney),
+            cybermoney = IF(cybermoney > 0, ' . $partials['cyber'] . ' * cybermoney, cybermoney)
+            WHERE bankmoney > 0 OR cybermoney > 0',
         );
         $this->updateAffectedRowCnt();
     }
 
     public function getClassName(): string
     {
-        return self::class;
+        return __CLASS__;
     }
 }
