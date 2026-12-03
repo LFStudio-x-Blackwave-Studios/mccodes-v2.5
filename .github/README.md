@@ -1,0 +1,63 @@
+# MCCodes v2.5
+
+MCCodes v2.5 is a community update of the open-source **MCCodes v2** browser game engine, for PHP 8. It was written by **Illusions (Uridum) of [MakeWebGames](https://makewebgames.io)**. This repository is its public home, with full history from the release zip onward.
+
+- **Licence:** MIT ([LICENSE](../LICENSE)), Copyright (c) 2024 Dave Macaulay & MCCodes.
+- **Based on:** the MIT release of MCCodes v2, [`davemacaulay/mccodesv2`](https://github.com/davemacaulay/mccodesv2), by Dabomstew and ColdBlooded.
+- **Maintained by:** LF Studio × Blackwave Studios, with the creator's blessing and kept in the loop.
+
+> [!WARNING]
+> Don't run v2.5 on a public server yet. See [SECURITY.md](SECURITY.md).
+
+## Status
+
+The first verification pass ran on 2026-12-03, against the code exactly as shipped, on PHP 8.3 with MySQL 8.0, MariaDB 10.11 and MariaDB 10.6.
+
+| Area | Result |
+|---|---|
+| Install | Works. The installer runs end to end. |
+| Staff content tools | 8/8 work. They need non-strict SQL mode to create players. |
+| Player features | 25/27 checks pass. Covered: gym, crimes, school, jobs, bank, shops, equipment, items, transfers, mail, travel, houses, forums, markets, gangs, combat. |
+| Game ticks | 1-minute and hourly ticks work. **The 5-minute refill and the daily tick are broken.** |
+| Sign-up | **Fails under the strict SQL mode that MySQL 8 and MariaDB use by default.** |
+
+Full results: [docs/verification-2026-12-03.md](../docs/verification-2026-12-03.md). Bugs: [docs/known-issues.md](../docs/known-issues.md).
+
+## Quick start (local)
+
+```bash
+git clone https://github.com/LFStudio-x-Blackwave-Studios/mccodes-v2.5.git
+cd mccodes-v2.5/dev
+./run_all.sh            # builds, installs, seeds and checks it; about a minute
+# then open http://127.0.0.1:4567/login.php (credentials are in dev/test-accounts.env)
+```
+
+The details, plus the creator's own `docker-compose.yml` route, are in [docs/local-setup.md](../docs/local-setup.md). To install on hosting, see the creator's `READ ME FIRST.txt` and the original manual in [README.md](../README.md).
+
+## Docs
+
+| Doc | What's in it |
+|---|---|
+| [How it works](../docs/how-it-works.md) | Request lifecycle, database layer, ticks, staff permissions, every feature page, what changed from v2, and how to extend it |
+| [Known issues](../docs/known-issues.md) | What's broken, with evidence and suggested fixes |
+| [Verification, 2026-12-03](../docs/verification-2026-12-03.md) | Every step of the first check and what it found |
+| [Local setup](../docs/local-setup.md) | Running it on your machine |
+
+## Repository layout
+
+- **Root:** the game, exactly as the creator ships it. The first commit is his `mccodesv25.zip` byte for byte. Only `testsite.zip` is left out: it is a copy of a hosted test site with server logs in it, and the game doesn't use it.
+- **`dev/`:** the local Docker stack and the verification scripts.
+- **`docs/`:** our notes.
+- **`.github/`:** this page and the security policy. The root `README.md` is the original MCC2 manual, left as it was.
+
+Nothing in `dev/`, `docs/` or `.github/` is needed to run the game. Don't upload them to your web host.
+
+## v2 and v2.5
+
+We plan to offer both side by side: the MIT v2 release, and this v2.5 with its extra features. These include search areas, themes, demo accounts, renameable currencies, teams, an image uploader, an avatar maker and a reworked installer. That way game owners can pick the one that fits them. [How it works §6](../docs/how-it-works.md#6-what-v25-changed-compared-with-mit-v2) has the comparison.
+
+## Contributing
+
+Issues and pull requests are welcome. Please report security problems privately ([SECURITY.md](SECURITY.md)).
+
+Some older files still carry "MCCodes Customer License" headers (CSS, JS and `class/bbcode_engine.php`). The same headers appear in the official MIT v2 release. They have been left untouched for now and flagged for cleanup.
