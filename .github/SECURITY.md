@@ -1,15 +1,15 @@
 # Security
 
-**Don't run MCCodes v2.5 on a public server yet.**
+A code review of MCCodes v2.5 in December 2026 found 27 security issues. Some could be reached by any logged-in player, and a few by anyone. All of them are fixed in this repository. The full review stays private for now, and the creator gets it first. [docs/security-fixes/](../docs/security-fixes/) says what changed in each area, without exploit steps.
 
-A code review of v2.5 (December 2026) found several serious issues. Some are reachable by any logged-in player, and some by anyone. Details have been shared privately with the maintainer, so fixes can land before the details are public. We'll publish the full write-up when fixes are released.
+If you run a game on the original v2.5 zip, update it:
 
-If you already run a 2.5 game:
-
-- Delete `info.php` and `master.php` from your web root.
-- Delete `testsite.zip` from your web root if you uploaded it.
-- Delete the folder the installer moved itself into once setup has finished.
-- Keep an eye on this repository for fixes.
+1. Back up your database and game folder.
+2. Copy this repository's game files over yours, keeping your `config.php`.
+3. Delete `info.php`, `master.php` and `testsite.zip` from your web root if they're there.
+4. Run the three upgrade files from the staff panel, as listed in [docs/security-fixes/README.md](../docs/security-fixes/README.md).
+5. Delete the folder the installer moved itself into.
+6. Turn PHP's `display_errors` off on a live server. On nginx, add the deny rules from [docs/security-fixes/gameplay.md](../docs/security-fixes/gameplay.md).
 
 ## Reporting a vulnerability
 

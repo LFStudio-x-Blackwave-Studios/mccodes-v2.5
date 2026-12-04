@@ -478,7 +478,7 @@ New in v2.5 (no v2 equivalent):
 - Themes: `themes/Default`, `themes/Dark`, `staff_themecreator.php`.
 - Accounts: `dummy_account.php`, `demo_closed.php`, `register_closed.php`, `login_options.php`, `error_page.php`.
 - Admin and ops: `upgrader.php`, `upgrade_head.php`, `upgrade/imagelog.sql`, `staff_fileviewer.php`, `cron_minute.php`, `crons/logs/`, `sql/mccodes.sql` (replaces `dbdata.sql`), `sql/index.php`.
-- Debug pages with no auth: `info.php` and `master.php`, both of which run `phpinfo()`.
+- Debug pages with no auth: `info.php` and `master.php`, both of which ran `phpinfo()` (deleted in the security fixes).
 - Assets and docs: `READ ME FIRST.txt`, `css/test.css`, `currcodes.png`, several jpgs, `cgi-bin/` (empty).
 - `testsite.zip` (3.8 MB, 382 files): a full copy of a game (`4kitty/...`) sitting in the web root.
 
@@ -568,4 +568,4 @@ These are facts read from the code, listed so nobody trips over them. Not exhaus
 | Two permission systems | `user_level` and roles are not kept in sync. Granting the Administrator role does not give the basic settings page or the theme creator. |
 | Error display | Non-debug errors show file and line (2.3). DB errors are uncaught exceptions. |
 | Moved installer | `installer.php:845` moves the installer into a folder the admin names, still under the web root. Opening it there dies with a fatal (it can't find `global_func.php`) and the `index.php` it writes there is a PHP parse error **(verified)**. |
-| Security | A security review of 2.5 found serious issues. It has been shared privately with the maintainer so fixes can land before details are public. See [SECURITY.md](../.github/SECURITY.md). |
+| Security | A security review of 2.5 found 27 issues. All are fixed; [security-fixes/](security-fixes/) says what changed in each area. New code should follow the same patterns: CSRF tokens on every state change, `check_access()` for staff pages, conditional updates for balances, escaped output. |

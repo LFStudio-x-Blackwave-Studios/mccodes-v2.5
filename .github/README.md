@@ -6,23 +6,23 @@ MCCodes v2.5 is a community update of the open-source **MCCodes v2** browser gam
 - **Based on:** the MIT release of MCCodes v2, [`davemacaulay/mccodesv2`](https://github.com/davemacaulay/mccodesv2), by Dabomstew and ColdBlooded.
 - **Maintained by:** LF Studio × Blackwave Studios, with the creator's blessing and kept in the loop.
 
-> [!WARNING]
-> Don't run v2.5 on a public server yet. See [SECURITY.md](SECURITY.md).
+> [!IMPORTANT]
+> If you run a game on the original v2.5 zip, update it. The zip has known security holes, all fixed here. See [SECURITY.md](SECURITY.md).
 
 ## Status
 
-The first verification pass ran on 2026-12-03 against the code exactly as shipped, on PHP 8.3 with MySQL 8.0, MariaDB 10.11 and MariaDB 10.6. The same day we fixed the issues it found, K1 to K12 in [known-issues](../docs/known-issues.md).
+The first verification pass ran on 2026-12-03 against the code exactly as shipped, on PHP 8.3 with MySQL 8.0, MariaDB 10.11 and MariaDB 10.6. Since then we have fixed every bug it and the later passes found (K1 to K40 in [known-issues](../docs/known-issues.md) and [verification-extended](../docs/verification-extended.md)), and all 27 findings of a security review ([security-fixes](../docs/security-fixes/)).
 
-| Area | As shipped | With the K1–K12 fixes |
+| Area | As shipped | Now |
 |---|---|---|
-| Install | Works | Works, and the staff home no longer needs a manual SQL step |
-| Staff content tools | 8/8, but only in non-strict SQL mode | 13/13 checks in strict and non-strict mode |
-| Player features | 25/27 | 31/31 checks in strict and non-strict mode |
-| Page crawl | 5 of 287 pages with errors | 0 of 292 logged in, 0 of 119 logged out |
-| Game ticks | 5-minute refill and daily tick broken | All four ticks run |
-| Sign-up | Fails under MySQL 8 / MariaDB default strict mode | Its insert works in both modes; the form (captcha) still needs a hand test |
+| Automated checks | 8 staff and 27 player checks; 25 player checks pass | 257 checks, all passing, on every database below |
+| Coverage | Install, staff content tools, core player features | Also sign-up, demo accounts, PayPal (local mock), gangs, combat, battle tent, polls, search areas, themes, uploads, two-player markets, staff tools, real crontab mode, and a regression check per security fix |
+| Strict SQL mode (MySQL 8 / MariaDB default) | New players can't be created | Works |
+| Game ticks | 5-minute refill and daily tick broken | All four run, in cronless and crontab mode |
+| Page crawl | 5 of 287 pages with errors | 0 of about 410 logged in, 0 of 117 logged out |
+| Security | 2 critical, 4 high, 12 medium, 9 low | All fixed |
 
-Security problems are still open (see [SECURITY.md](SECURITY.md)), so 2.5 isn't ready for a public server yet. Details: [docs/verification-2026-12-03.md](../docs/verification-2026-12-03.md), [docs/known-issues.md](../docs/known-issues.md).
+Checked on MySQL 8.0 (strict and non-strict), MariaDB 10.11 (strict and non-strict) and MariaDB 10.6. Not automated: solving the sign-up captcha, and a real PayPal payment.
 
 ## Quick start (local)
 

@@ -165,7 +165,11 @@ Each fix again got a check that failed first: Fire Cron runs a cron (K6), logout
 
 Fixing K6 uncovered a second problem under it, the same in v2: the cron handler wanted the crontab secret code and answered "Access denied". That's fixed too.
 
-## Not covered yet (next pass)
+## Later passes
+
+The extended checks ([verification-extended.md](verification-extended.md)) cover everything listed below except solving the captcha and a real PayPal payment. After the K17 to K40 and security fixes, `dev/matrix.sh` with `MCC_PAYPAL_MOCK=1` runs 257 checks on each of the five database setups, all passing, with no crawl errors.
+
+## Not covered by this first pass
 
 The automated checks didn't reach these. They need a human, a second player or more setup:
 

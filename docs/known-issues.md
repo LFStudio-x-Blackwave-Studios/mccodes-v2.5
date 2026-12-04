@@ -27,6 +27,21 @@ Security findings are not listed here. They have been shared privately with the 
 | K15 | Major | Players made with staff "Create user" become Demo accounts | New | Fixed |
 | K16 | Minor | `cron_times` is seeded with fixed November 2026 dates, so the first page load after install catches up weeks of ticks | New | Fixed |
 
+Later passes found more, all fixed:
+
+- K17 to K35 came from the extended checks ([verification-extended.md](verification-extended.md)).
+- K36 to K40 were noticed while fixing those and the security findings:
+
+| # | Severity | Issue | New / inherited | Status |
+|---|---|---|---|---|
+| K36 | Major | Adding an announcement from `announcements.php` crashed: it writes `poster` and `legend`, which the table didn't have | New | Fixed |
+| K37 | Minor | The `npc` and `keycode` search outcomes called the database wrongly and crashed | New | Fixed |
+| K38 | Major | Staff Edit user reset the player's level to 1 on every save (the field was renamed `number`) | New | Fixed |
+| K39 | Minor | The staff menu showed grant/revoke under `manage_staff`, but the page needs `manage_roles` | Inherited | Fixed |
+| K40 | Minor | The image manager listed a folder that may not exist yet | New | Fixed |
+
+Also fixed in that pass: the `[userbox]` BBCode tag crashed the forum topic page, the theme drop-down printed staff-set text unescaped, and the gym and school had the same double-spend race as the money pages. Checks are in `dev/verify_followups.py`. The security fixes are summarised in [security-fixes/](security-fixes/).
+
 ## Details
 
 ### K1. 5-minute tick never runs (Blocker, new)
@@ -181,6 +196,7 @@ Copy these files over your game's copies:
 - `crons/classes/CronFiveMinute.php` (delete the old `CronFiveMinute (1).php`)
 - `crons/classes/CronOneDay.php`
 - `register.php`, `dummy_account.php`, `staff_users.php`, `creategang.php`, `estate.php`
+- K17 onward and the security fixes change many more files and add upgrade SQL; see [security-fixes/](security-fixes/) for the upgrade steps. Copying the whole game folder (keeping your `config.php`) is simpler than copying files one by one.
 - For K6 to K12: `staff.php`, `global_func.php`, `globals.php`, `logout.php`, `macro2.php`, `authenticate.php`, `loggedin.php`, `contactlist.php` (new), `imadd.php`, `captcha_verify.php`, `login_options.php`, `staff_themecreator.php`, `staff_jobs.php`
 
 `installer.php` only matters for new installs. If you already installed and the installer is in a backup folder, delete that folder, or create an empty `installer.lock` file in the game folder.

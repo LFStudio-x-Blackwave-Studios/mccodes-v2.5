@@ -178,30 +178,31 @@ Known bug ids K6 to K16 are in [known-issues.md](known-issues.md). K17 to K35 ar
 
 ## New findings
 
-All were seen on a running install unless marked "read". "Inherited" means MIT v2 (`davemacaulay/mccodesv2`) has the same code. Several were only notices in PHP 7. PHP 8 makes them warnings, which the game's error handler turns into a "Critical Error" page.
+All were seen on a running install unless marked "read". "Inherited" means MIT v2 (`davemacaulay/mccodesv2`) has the same code.
 
-| # | Severity | Issue | New / inherited |
-|---|---|---|---|
-| K17 | Major | Losing a fight always ends on a Critical Error | Inherited |
-| K18 | Minor | Demo accounts can't be made if the game name has a hyphen or similar | New |
-| K19 | Minor | The `currcode` setting is never used; PayPal always bills USD | New (setting is new in 2.5) |
-| K20 | Minor | Donator pack 3 promises 120 IQ, gives 50 | Inherited |
-| K21 | Major | A will potion payment while `willp_item` is unset is accepted and gives nothing | Inherited |
-| K22 | Major | Accepting a gang application always crashes | Inherited |
-| K23 | Major | Battle tent bounties are never paid | Inherited |
-| K24 | Major | The polling booth crashes for every player | Inherited |
-| K25 | Major | Opening a search area map applies an outcome for free | New |
-| K26 | Minor | Theme creator fails in strict SQL mode | New |
-| K27 | Major | A theme made with the theme creator breaks every page for players who pick it | New |
-| K28 | Minor | A refused upload by a player with 5 or fewer team points crashes half way | New |
-| K29 | Major | `staff_polls.php` refuses staff who have `manage_polls`, Administrators included | Inherited |
-| K30 | Minor | `polls_view.php` crashes once any poll is closed | Inherited |
-| K31 | Minor | The cyber bank withdrawal fee is never taken | Inherited |
-| K32 | Minor | Forum bans never expire | Inherited |
-| K33 | Major | Staff mail ban always fatals | Inherited |
-| K34 | Blocker for donations (read) | The IPN post-back uses plain HTTP, which PayPal no longer accepts | Inherited |
-| K35 | Minor (read) | Search outcome "chance" works the opposite way to its help text | New |
+All of them are fixed now, each with its step turned into a plain PASS check. Where each fix is described: K18 to K21, K28 and K34 in [security-fixes/accounts.md](security-fixes/accounts.md); K25 to K27, K32, K33 and K35 in [security-fixes/staff.md](security-fixes/staff.md); K17, K22 to K24 and K29 to K31 in [security-fixes/gameplay.md](security-fixes/gameplay.md). Several were only notices in PHP 7. PHP 8 makes them warnings, which the game's error handler turns into a "Critical Error" page.
 
+| # | Severity | Issue | New / inherited | Status |
+|---|---|---|---|---|
+| K17 | Major | Losing a fight always ends on a Critical Error | Inherited | Fixed |
+| K18 | Minor | Demo accounts can't be made if the game name has a hyphen or similar | New | Fixed |
+| K19 | Minor | The `currcode` setting is never used; PayPal always bills USD | New (setting is new in 2.5) | Fixed |
+| K20 | Minor | Donator pack 3 promises 120 IQ, gives 50 | Inherited | Fixed |
+| K21 | Major | A will potion payment while `willp_item` is unset is accepted and gives nothing | Inherited | Fixed |
+| K22 | Major | Accepting a gang application always crashes | Inherited | Fixed |
+| K23 | Major | Battle tent bounties are never paid | Inherited | Fixed |
+| K24 | Major | The polling booth crashes for every player | Inherited | Fixed |
+| K25 | Major | Opening a search area map applies an outcome for free | New | Fixed |
+| K26 | Minor | Theme creator fails in strict SQL mode | New | Fixed |
+| K27 | Major | A theme made with the theme creator breaks every page for players who pick it | New | Fixed |
+| K28 | Minor | A refused upload by a player with 5 or fewer team points crashes half way | New | Fixed |
+| K29 | Major | `staff_polls.php` refuses staff who have `manage_polls`, Administrators included | Inherited | Fixed |
+| K30 | Minor | `polls_view.php` crashes once any poll is closed | Inherited | Fixed |
+| K31 | Minor | The cyber bank withdrawal fee is never taken | Inherited | Fixed |
+| K32 | Minor | Forum bans never expire | Inherited | Fixed |
+| K33 | Major | Staff mail ban always fatals | Inherited | Fixed |
+| K34 | Blocker for donations (read) | The IPN post-back uses plain HTTP, which PayPal no longer accepts | Inherited | Fixed |
+| K35 | Minor (read) | Search outcome "chance" works the opposite way to its help text | New | Fixed |
 ### K17. Losing a fight always ends on a Critical Error
 
 - Page: `attacklost.php:34`. Inherited: v2's `attacklost.php:21` has the same query.
