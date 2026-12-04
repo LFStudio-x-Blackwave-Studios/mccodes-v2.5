@@ -1256,7 +1256,7 @@ function reports_view(): void
 function forcelogout(): void
 {
     global $db, $ir, $h;
-    if ($ir['user_level'] != 2)
+    if (!check_access('manage_users'))
     {
         echo 'You cannot access this area.<br />
         &gt; <a href="staff.php">Go Back</a>';

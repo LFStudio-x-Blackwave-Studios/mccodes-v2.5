@@ -59,8 +59,10 @@ else
                 ($r['last_login'] == 0) ? 'Never'
                         : datetime_parse($r['last_login']);
         $sup = date('F j, Y g:i:s a', (int)$r['signedup']);
+        $target_staff = (int) $db->fetch_single($db->query(
+                'SELECT COUNT(*) FROM `users_roles` WHERE `staff_role` > 0 AND `userid` = ' . (int) $r['userid'])) > 0;
         $u_duties =
-                ($r['user_level'] > 1) ? 'Duties: ' . $r['duties'] . '<br />'
+                $target_staff ? 'Duties: ' . htmlspecialchars((string) $r['duties'], ENT_QUOTES, 'UTF-8') . '<br />'
                         : '';
         $user_name =
                 ($r['donatordays'])
@@ -118,7 +120,7 @@ else
                         . '/' . $r['attack_image']
                         . '" width="150px" height="150px" alt="User Display Pic" title="User Display Pic" />'
                 : '<a href="preferences.php?action=uploadAvatar"><img src="images/noav.gif"></a>';
-        $sh = ($ir['user_level'] > 1) ? 'Staff Info' : '&nbsp;';
+        $sh = check_access('manage_punishments') ? 'Staff Info' : '&nbsp;';
         echo "</a>
 			</td>
 		</tr>

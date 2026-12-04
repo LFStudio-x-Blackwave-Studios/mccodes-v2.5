@@ -313,5 +313,48 @@ def _():
     return "label prints the stored symbol"
 
 
+@step("staff with manage_users (no admin level) can force a player to log out")
+def _():
+    sql("insert into staff_roles (name, manage_users) values ('User manager', 1)")
+    rid = one("select max(id) m from staff_roles")["m"]
+    sql(f"insert into users_roles (userid, staff_role) values ({PID}, {rid})")
+    target = one(f"select userid from users where userid not in (1, {PID}) order by userid limit 1")
+    assert target, "no third player to log out"
+    tid = target["userid"]
+    try:
+        sql(f"update users set force_logout=0, user_level=1 where userid in ({PID}, {tid})")
+        P = Session(P_USER, P_PASS)
+        st, b = P.submit("staff_users.php?action=forcelogout", "forcelogout", userid=tid); clean(b, "forcelogout")
+        flag = one(f"select force_logout from users where userid={tid}")["force_logout"]
+        assert flag != "0", f"force_logout still {flag}: {text(b)[-200:]}"
+    finally:
+        sql(f"update users set force_logout=0 where userid={tid}")
+        sql(f"delete from users_roles where staff_role={rid}"); sql(f"delete from staff_roles where id={rid}")
+    return f"player {tid} flagged for log-out by a role holder at player level 1"
+
+
+@step("profile shows staff duties for role holders and the staff column to punishment managers")
+def _():
+    sql("insert into staff_roles (name, manage_punishments) values ('Punisher', 1)")
+    rid = one("select max(id) m from staff_roles")["m"]
+    sql(f"insert into users_roles (userid, staff_role) values ({PID}, {rid})")
+    sql("update users set duties='Keeps the peace' where userid=1")
+    try:
+        P = Session(P_USER, P_PASS)
+        st, b = P.get("viewuser.php?u=1"); clean(b, "viewuser as role holder")
+        assert "Duties: Keeps the peace" in b, "admin's duties not shown"
+        assert "Staff Info" in b, "staff column header missing for a punishment manager"
+    finally:
+        sql(f"delete from users_roles where staff_role={rid}"); sql(f"delete from staff_roles where id={rid}")
+    return "duties and the Staff Info column shown"
+
+
+@step("no file served by the game carries the old Customer License notice")
+def _():
+    out = web("grep -rIl 'MCCodes Customer License' --include=*.php --include=*.css --include=*.js . | grep -v '^./installer_archive/' || true").strip()
+    assert out == "", f"still in: {out}"
+    return "none found"
+
+
 json.dump(results, open(os.path.join(HERE, "out", "verify-followups.json"), "w"), indent=1)
 print(f"\n{sum(r['ok'] for r in results)}/{len(results)} passed")
