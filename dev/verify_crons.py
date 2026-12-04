@@ -148,7 +148,7 @@ def _():
 @steps("crontab: staff 'Fire Cron' runs a cron on demand")
 def _():
     setu("jail=5, hospital=0", T)
-    st, b = A.post("staff.php?action=fire-cron", {"cron": "minute-1", "submit": ""})
+    st, b = A.submit("staff.php?action=fire-cron", "fire-cron", cron="minute-1", submit=("submit", ""))  # the form carries a CSRF token
     clean(b, "fire cron")
     j = int(U("jail", T))
     setu("jail=0", T)
