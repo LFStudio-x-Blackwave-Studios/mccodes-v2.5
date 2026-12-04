@@ -34,7 +34,7 @@ if (isset($_GET['open']) && $_GET['open'])
     if ($ir['boxes_opened'] >= 15)
     {
         die(
-        'Sorry, you have already opened 5 boxes today. Come back tomorrow.');
+        'Sorry, you have already opened 15 boxes today. Come back tomorrow.');
     }
     if ($ir['money'] < $box_cost)
     {
@@ -93,7 +93,7 @@ if (isset($_GET['open']) && $_GET['open'])
 }
 else
 {
-    echo "A man comes up to you and whispers, \"I have magical boxes, I let you open one for {$set['currsymb']}{$bc_format}. You can open a maximum of 5 a day. Deal or no deal?<hr />
+    echo "A man comes up to you and whispers, \"I have magical boxes, I let you open one for {$set['currsymb']}{$bc_format}. You can open a maximum of 15 a day. Deal or no deal?<hr />
 	<a href='lucky.php?open=1&amp;verf={$lucky_code}'>Okay, open one.</a><br />
 	<a href='explore.php'>No thanks.</a>";
 }
