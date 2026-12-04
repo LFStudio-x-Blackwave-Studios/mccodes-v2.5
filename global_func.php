@@ -1214,6 +1214,33 @@ function is_ajax(): bool
  * 						not determine its size.
  */
 
+/**
+ * getimagesize() for a remote https image, fetched from the public address
+ * that remote_url_public_ip() checked, without following redirects, so a
+ * host can't switch to a private address between the check and the fetch.
+ */
+function remote_image_size(string $url): array|false
+{
+    $ip = remote_url_public_ip($url);
+    if ($ip === null)
+    {
+        return false;
+    }
+    $parts = parse_url($url);
+    if (empty($parts['host']))
+    {
+        return false;
+    }
+    $path = ($parts['path'] ?? '/') . (isset($parts['query']) ? '?' . $parts['query'] : '');
+    $target = str_contains($ip, ':') ? "[{$ip}]" : $ip;
+    $ctx = stream_context_create([
+            'http' => ['header' => 'Host: ' . $parts['host'], 'follow_location' => 0,
+                    'max_redirects' => 1, 'timeout' => 5, 'ignore_errors' => false],
+            'ssl' => ['peer_name' => $parts['host'], 'SNI_enabled' => true]]);
+    $data = @file_get_contents("https://{$target}{$path}", false, $ctx, 0, 2097152);
+    return is_string($data) ? @getimagesizefromstring($data) : false;
+}
+
 function get_filesize_remote(string $url): int
 {
     // Retrieve headers
@@ -1395,9 +1422,16 @@ function get_site_settings(): array
     return $set;
 }
 
-function userBox(int|string $target_id): string
+function userBox(array|int|string $target): string
 {
-    return $target_id;
+    global $db;
+    $id = (int) (is_array($target) ? ($target[1] ?? 0) : $target);
+    $name = $id > 0 ? $db->fetch_single($db->query("SELECT `username` FROM `users` WHERE `userid` = {$id}")) : null;
+    if (!$name)
+    {
+        return '[unknown user]';
+    }
+    return "<a href='viewuser.php?u={$id}'>" . htmlspecialchars((string) $name, ENT_QUOTES, 'UTF-8') . '</a>';
 }
 
 /**
@@ -1987,9 +2021,10 @@ $q=$db->query("SELECT * FROM theme WHERE ThemeLOCK='No' ORDER BY ThemeDATA ASC")
 if($selected == -1) { $first=0; } else { $first=1; }
 while($r=$db->fetch_row($q))
 {
-$ret.="\n<option value='{$r['ThemeDATA']}'";
+$tv = htmlspecialchars((string) $r['ThemeDATA'], ENT_QUOTES, 'UTF-8');
+$ret.="\n<option value='{$tv}'";
 if ($selected == $r['ThemeDATA'] || $first == 0) { $ret.=" selected='selected'";$first=1; }
-$ret.= ">{$r['ThemeTITLE']}</option>";
+$ret.= ">" . htmlspecialchars((string) $r['ThemeTITLE'], ENT_QUOTES, 'UTF-8') . "</option>";
 }
 $ret.="\n</select>";
 return $ret;

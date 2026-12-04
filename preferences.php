@@ -339,7 +339,7 @@ function do_pic_change(): void
             $h->endpage();
             exit;
         }
-        $image = (@getimagesize($npic));
+        $image = remote_image_size($npic);
         if (!is_array($image))
         {
             echo 'Invalid Image.<br />
@@ -416,7 +416,7 @@ function do_forum_change(): void
             $h->endpage();
             exit;
         }
-        $image = (@getimagesize($av));
+        $image = remote_image_size($av);
         if (!is_array($image))
         {
             echo 'Invalid Image.<br />

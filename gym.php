@@ -67,14 +67,20 @@ if (isset($_POST['stat']) && $_POST['amnt'])
             $gain /= 2;
         }
         $db->query(
-                "UPDATE `userstats`
-        		 SET `{$stat}` = `{$stat}` + $gain
-        		 WHERE `userid` = $userid");
-        $db->query(
                 "UPDATE `users`
                  SET `will` = {$ir['will']},
                  `energy` = `energy` - {$_POST['amnt']}
-                 WHERE `userid` = $userid");
+                 WHERE `userid` = $userid AND `energy` >= {$_POST['amnt']}");
+        if ($db->affected_rows() < 1)
+        {
+            print('You do not have enough energy to train that much.<hr />');
+            $h->endpage();
+            exit;
+        }
+        $db->query(
+                "UPDATE `userstats`
+        		 SET `{$stat}` = `{$stat}` + $gain
+        		 WHERE `userid` = $userid");
         $inc = $ir[$stat] + $gain;
         $inc2 = $ir['energy'] - $_POST['amnt'];
         if ($stat == 'strength')

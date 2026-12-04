@@ -160,5 +160,85 @@ def _():
     return "refused; the add form carries a token"
 
 
+@step("forum post with [userbox] shows a profile link instead of crashing")
+def _():
+    t = one("select ft_id from forum_topics order by ft_id limit 1")
+    assert t, "no forum topic to reply in"
+    P = Session(P_USER, P_PASS)
+    st, b = P.submit(f"forums.php?viewtopic={t['ft_id']}", "reply", fp_text="Ask [userbox]1[/userbox] about it")
+    clean(b, "reply with userbox")
+    st, b = P.get(f"forums.php?viewtopic={t['ft_id']}&lastpost=1"); clean(b, "topic with userbox")
+    assert "viewuser.php?u=1" in b, "no profile link rendered"
+    return "reply saved and the topic shows a link to user 1"
+
+
+@step("theme drop-down escapes theme names and titles")
+def _():
+    sql("insert into theme (ThemeTITLE, ThemeDATA, ThemeLOCK, FolderName, PrevName) values ('<b>Bold</b>', 'Default', 'No', 'Default', 'Default')")
+    try:
+        P = Session(P_USER, P_PASS)
+        st, b = P.get("preferences.php?action=themechange"); clean(b, "theme change form")
+        assert "<b>Bold</b>" not in b and "&lt;b&gt;Bold&lt;/b&gt;" in b, "title not escaped"
+    finally:
+        sql("delete from theme where ThemeTITLE='<b>Bold</b>'")
+    return "title shown as text"
+
+
+def _parallel(n, fn):
+    import threading
+    ts = [threading.Thread(target=fn) for _ in range(n)]
+    [t.start() for t in ts]; [t.join() for t in ts]
+
+
+@step("gym: parallel training can't spend more energy than the player has")
+def _():
+    sql(f"update users set energy=2, maxenergy=12, will=100, jail=0, hospital=0 where userid={PID}")
+    sql(f"update userstats set strength=10 where userid={PID}")
+    sessions = [Session(P_USER, P_PASS) for _ in range(6)]
+    forms = []
+    for s in sessions:
+        st, b = s.get("gym.php")
+        f = next((f for f in parse_forms(b) if "gym.php" in f["action"]), None)
+        forms.append((s, f))
+    it = iter(forms)
+    def go():
+        s, f = next(it)
+        post_form(s, "gym.php", f, stat="Strength", amnt=2)
+    _parallel(len(forms), go)
+    e = int(one(f"select energy from users where userid={PID}")["energy"])
+    assert e >= 0, f"energy went to {e}"
+    return f"6 parallel trains of 2 with 2 energy: energy ends at {e}"
+
+
+@step("school: parallel enrolment can't take the fee twice")
+def _():
+    cost = int(one("select crCOST from courses where crID=1")["crCOST"])
+    sql(f"update users set money={cost}, course=0, cdays=0, jail=0, hospital=0 where userid={PID}")
+    sql(f"delete from coursesdone where userid={PID} and courseid=1")
+    sessions = [Session(P_USER, P_PASS) for _ in range(6)]
+    links = []
+    for s in sessions:
+        st, b = s.get("education.php")
+        m = re.search(r"href=['\"]?(education\.php\?cstart=1[^'\" >]*)", b)
+        links.append((s, m.group(1).replace("&amp;", "&") if m else "education.php?cstart=1"))
+    it = iter(links)
+    def go():
+        s, l = next(it)
+        s.get(l)
+    _parallel(len(links), go)
+    m = int(one(f"select money from users where userid={PID}")["money"])
+    assert m >= 0, f"money went to {m}"
+    return f"6 parallel enrolments with money = fee ({cost}): money ends at {m}"
+
+
+@step("display picture from a private address is refused")
+def _():
+    P = Session(P_USER, P_PASS)
+    st, b = P.submit("preferences.php?action=picchange", "picchange", newpic="https://127.0.0.1/pic.png")
+    clean(b, "picchange private")
+    assert one(f"select display_pic from users where userid={PID}")["display_pic"] != "https://127.0.0.1/pic.png", "private address saved"
+    return "refused, not saved"
+
+
 json.dump(results, open(os.path.join(HERE, "out", "verify-followups.json"), "w"), indent=1)
 print(f"\n{sum(r['ok'] for r in results)}/{len(results)} passed")

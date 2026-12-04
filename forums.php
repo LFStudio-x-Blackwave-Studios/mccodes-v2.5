@@ -47,21 +47,11 @@ function check_image(array|string $src): string
         $src = 'https://' . $src;
     }
     // https only, and only from a public address (L7)
-    $ip = (bbcode_engine::safe_url($src) !== null) ? remote_url_public_ip($src) : null;
-    if ($ip === null)
+    if (bbcode_engine::safe_url($src) === null || remote_url_public_ip($src) === null)
     {
         return 'invalid image';
     }
-    // Fetch from the address that was checked, without following redirects
-    $parts = parse_url($src);
-    $path = ($parts['path'] ?? '/') . (isset($parts['query']) ? '?' . $parts['query'] : '');
-    $target = str_contains($ip, ':') ? "[{$ip}]" : $ip;
-    $ctx = stream_context_create([
-            'http' => ['header' => 'Host: ' . $parts['host'], 'follow_location' => 0,
-                    'max_redirects' => 1, 'timeout' => 5, 'ignore_errors' => false],
-            'ssl' => ['peer_name' => $parts['host'], 'SNI_enabled' => true]]);
-    $data = @file_get_contents("https://{$target}{$path}", false, $ctx, 0, 2097152);
-    $image = is_string($data) ? @getimagesizefromstring($data) : false;
+    $image = remote_image_size($src);
     if (!is_array($image))
     {
         return 'Invalid Image.';

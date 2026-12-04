@@ -62,7 +62,13 @@ if ($ir['course'] > 0)
                      SET `course` = {$_GET['cstart']},
                      `cdays` = {$coud['crDAYS']},
                      `money` = `money` - {$coud['crCOST']}
-                     WHERE `userid` = $userid");
+                     WHERE `userid` = $userid AND `money` >= {$coud['crCOST']} AND `course` = 0");
+        if ($db->affected_rows() < 1)
+        {
+            echo "You don't have enough money to start this course.";
+            $h->endpage();
+            exit;
+        }
         echo "You have started the {$coud['crNAME']},
                   it will take {$coud['crDAYS']} days to complete.";
     }
