@@ -276,7 +276,7 @@ function jobedit(): void
         	<b>Job Owner:</b> <input type='text' name='jOWNER' value='{$jobowner}'>
         	<br />
         	<b>First Job Rank:</b> "
-                . jobrank_dropdown('jFIRST', $r['jFIRST'])
+                . jobrank_dropdown('jFIRST', (int) $r['jFIRST'])
                 . "
         	<br />
         	{$csrf}
@@ -447,7 +447,7 @@ function jobrankedit(): void
         <form action='staff_jobs.php?action=jobrankedit' method='post'>
         	<input type='hidden' name='jrID' value='{$_POST['jrID']}' />
         	<b>Job Rank Name:</b> <input type='text' name='jrNAME' value='{$r['jrNAME']}'><br />
-        	<b>Job:</b> " . job_dropdown('jrJOB', $r['jrJOB'])
+        	<b>Job:</b> " . job_dropdown('jrJOB', (int) $r['jrJOB'])
                 . "
         	<br />
         	<b>Pays:</b> <input type='text' name='jrPAY' value='{$r['jrPAY']}' /><br />
