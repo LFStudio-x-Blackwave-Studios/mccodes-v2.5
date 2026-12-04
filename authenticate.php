@@ -109,9 +109,11 @@ else
     }
     if ($throttle_on)
     {
+        // Clear only this address's failures for the name, so an owner's log-in
+        // doesn't reset the count for someone guessing from elsewhere
         $db->query(
                 "DELETE FROM `login_attempts`
-                 WHERE `login_name` = '{$form_username}'");
+                 WHERE `login_name` = '{$form_username}' AND `ip` = '{$e_ip}'");
     }
     session_regenerate_id();
     $_SESSION['loggedin'] = 1;

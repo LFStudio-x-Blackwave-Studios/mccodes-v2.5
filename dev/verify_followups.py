@@ -264,14 +264,16 @@ def _():
         for _ in range(12):
             _login_as(P_USER, "wrong-password", "203.0.113.5")
         blocked_attacker = not _login_as(P_USER, P_PASS, "203.0.113.5")
-        owner_ok = _login_as(P_USER, P_PASS, "198.51.100.7")
         rows = one("select count(*) c, min(ip) ip from login_attempts")
+        owner_ok = _login_as(P_USER, P_PASS, "198.51.100.7")
+        left = int(one("select count(*) c from login_attempts where ip='203.0.113.5'")["c"])
     finally:
         sql("update settings set conf_value='' where conf_name='client_ip_header'")
         sql("delete from login_attempts")
     assert owner_ok, "the real owner was locked out from another address"
     assert blocked_attacker, "the attacking address was not throttled"
     assert rows["ip"] == "203.0.113.5", f"recorded address {rows['ip']} (expected the proxy header's address)"
+    assert left == int(rows["c"]), f"the owner's log-in cleared the other address's failures ({rows['c']} -> {left})"
     return f"attacker address blocked after {rows['c']} failures; owner logs in from another address"
 
 
@@ -298,6 +300,7 @@ def _():
     sql(f"update users set brave=maxbrave, jail=0, hospital=0 where userid={PID}")
     st, r1 = P.get(l1); clean(r1, "tab 1 crime")
     assert "blocked" not in r1.lower(), "the older tab's link was refused"
+    sql(f"update users set brave=maxbrave, jail=0, hospital=0 where userid={PID}")
     st, r1b = P.get(l1)
     assert "blocked" in r1b.lower(), "a used link worked twice"
     return "both tabs' links work once each; reusing one is refused"
