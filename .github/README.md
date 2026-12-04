@@ -63,4 +63,4 @@ We plan to offer both side by side: the MIT v2 release, and this v2.5 with its e
 
 Issues and pull requests are welcome. Please report security problems privately ([SECURITY.md](SECURITY.md)).
 
-Some older files still carry "MCCodes Customer License" headers (CSS, JS and `class/bbcode_engine.php`). The same headers appear in the official MIT v2 release. They have been left untouched for now and flagged for cleanup.
+Some older CSS, JS and PHP files carried the pre-MIT "MCCodes Customer License" notice, as they do in the official MIT v2 release. We replaced it with an MIT notice that keeps the original copyright line.
