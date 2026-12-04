@@ -511,7 +511,7 @@ Modified files with substantial changes: `installer.php` (549 to 972 lines), `gl
 | Crons | Four working classes | Cosmetic PHP 8 tidy-ups (`random_int`, typed locals). Five-minute file misnamed. Day file replaced by a copy of the hour class |
 | Schema (`dbdata.sql` vs `sql/mccodes.sql`) | 63 tables, hand-written DDL, seeds `cron_times` with NOW(), creates `users_roles` row 1 | 66 tables (+`s_areas`, `s_outcomes`, `theme`). `users` gains `account_type`, `guild`, `guild_points`, `ThemeName`, `attack_image`, `searches`. Settings `data_type` `bool` becomes `int`. `cron_times` has fixed dates. `imagelog` missing. phpMyAdmin dump format |
 | Permissions | Roles only | Roles plus `user_level == 2` checks. New admin pages need only "any staff" |
-| Licence headers | v2 still carries old "MCCodes Customer License" headers in `header.php`, CSS and JS | Header removed from `header.php`. Still in CSS, JS and `bbcode_engine.php`. `staff_themecreator.php` writes that header into every new theme CSS. New files carry "Illusions 20xx" notices, one saying "this notice must stay intact" (`staff_themecreator.php:2-4`). The repo `LICENSE` is MIT |
+| Licence headers | The official MIT release still carries old "MCCodes Customer License" headers in `header.php`, CSS and JS; our maintained v2 replaced them with an MIT notice | Replaced with an MIT notice that keeps the copyright line, in CSS, JS, `bbcode_engine.php` and the theme CSS `staff_themecreator.php` writes. New files carry "Illusions 20xx" notices, one saying "this notice must stay intact" (`staff_themecreator.php:2-4`). The repo `LICENSE` is MIT |
 
 ---
 
