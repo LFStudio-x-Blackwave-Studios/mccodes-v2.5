@@ -11,16 +11,16 @@ MCCodes v2.5 is a community update of the open-source **MCCodes v2** browser gam
 
 ## Status
 
-The first verification pass ran on 2026-12-03 against the code exactly as shipped, on PHP 8.3 with MySQL 8.0, MariaDB 10.11 and MariaDB 10.6. Since then we have fixed every bug it and the later passes found (K1 to K40 in [known-issues](../docs/known-issues.md) and [verification-extended](../docs/verification-extended.md)), and all 27 findings of a security review ([security-fixes](../docs/security-fixes/)).
+The first verification pass ran on 2026-12-03 against the code exactly as shipped, on PHP 8.3 with MySQL 8.0, MariaDB 10.11 and MariaDB 10.6. Since then we have fixed every bug it and the later passes found (K1 to K44 in [known-issues](../docs/known-issues.md) and [verification-extended](../docs/verification-extended.md)), and all 27 findings of a security review ([security-fixes](../docs/security-fixes/)). A second private audit later that month found 20 more; all are fixed, and each has a check that failed without its fix ([verification-audit2](../docs/verification-audit2-2026-12-04.md)).
 
 | Area | As shipped | Now |
 |---|---|---|
-| Automated checks | 8 staff and 27 player checks; 25 player checks pass | 264 checks, all passing, on every database below |
+| Automated checks | 8 staff and 27 player checks; 25 player checks pass | 344 checks, all passing, on every database below |
 | Coverage | Install, staff content tools, core player features | Also sign-up, demo accounts, PayPal (local mock), gangs, combat, battle tent, polls, search areas, themes, uploads, two-player markets, staff tools, real crontab mode, and a regression check per security fix |
 | Strict SQL mode (MySQL 8 / MariaDB default) | New players can't be created | Works |
 | Game ticks | 5-minute refill and daily tick broken | All four run, in cronless and crontab mode |
 | Page crawl | 5 of 287 pages with errors | 0 of about 410 logged in, 0 of 117 logged out |
-| Security | 2 critical, 4 high, 12 medium, 9 low | All fixed |
+| Security | 2 critical, 4 high, 12 medium, 9 low, then 20 more from a second audit | All fixed |
 
 Checked on MySQL 8.0 (strict and non-strict), MariaDB 10.11 (strict and non-strict) and MariaDB 10.6. Not automated: solving the sign-up captcha, and a real PayPal payment.
 
@@ -40,10 +40,11 @@ The details, plus the creator's own `docker-compose.yml` route, are in [docs/loc
 | Doc | What's in it |
 |---|---|
 | [How it works](../docs/how-it-works.md) | Request lifecycle, database layer, ticks, staff permissions, every feature page, what changed from v2, and how to extend it |
-| [Known issues](../docs/known-issues.md) | Every bug found (K1 to K40), with evidence and how each was fixed |
+| [Known issues](../docs/known-issues.md) | Every bug found (K1 to K44), with evidence and how each was fixed |
 | [Extended verification](../docs/verification-extended.md) | The checks for sign-up, PayPal, gangs, staff tools, crontab mode and more, and the bugs they found |
 | [Security fixes](../docs/security-fixes/) | What changed for each security finding, and how to upgrade an existing game |
 | [Verification, 2026-12-03](../docs/verification-2026-12-03.md) | Every step of the first check and what it found |
+| [Second audit, 2026-12-04](../docs/verification-audit2-2026-12-04.md) | What the second audit covered, what changed, and its fail-first and final results |
 | [Local setup](../docs/local-setup.md) | Running it on your machine |
 
 ## Repository layout

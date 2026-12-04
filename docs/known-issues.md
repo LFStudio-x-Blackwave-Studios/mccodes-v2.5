@@ -40,6 +40,15 @@ Later passes found more, all fixed:
 | K39 | Minor | The staff menu showed grant/revoke under `manage_staff`, but the page needs `manage_roles` | Inherited | Fixed |
 | K40 | Minor | The image manager listed a folder that may not exist yet | New | Fixed |
 
+K41 to K44 were noticed while fixing the second security audit ([security-fixes/audit2-leftovers.md](security-fixes/audit2-leftovers.md)):
+
+| # | Severity | Issue | New / inherited | Status |
+|---|---|---|---|---|
+| K41 | Minor | Basic Settings never saved the money and crystals words | New | Fixed |
+| K42 | Minor | Staff could never delete from a player's inventory: it checked a permission that doesn't exist (v2's K27) | Inherited | Fixed |
+| K43 | Minor | Staff Edit crime refused 0 crystals, 0 jail time or 0 XP (v2's K31) | Inherited | Fixed |
+| K44 | Note | The lucky boxes page said 5 a day; the limit is 15 | New | Fixed |
+
 Also fixed in that pass: the `[userbox]` BBCode tag crashed the forum topic page, the theme drop-down printed staff-set text unescaped, and the gym and school had the same double-spend race as the money pages. Checks are in `dev/verify_followups.py`. The security fixes are summarised in [security-fixes/](security-fixes/).
 
 ## Details
@@ -201,7 +210,7 @@ Copy these files over your game's copies:
 
 `installer.php` only matters for new installs. If you already installed and the installer is in a backup folder, delete that folder, or create an empty `installer.lock` file in the game folder.
 
-K1 to K16 need no database change. If the staff home page crashes, run `imagelog` from **Staff panel → Install/Upgrade SQLS** once. The later fixes add four upgrade files; see [security-fixes/README.md](security-fixes/README.md).
+K1 to K16 need no database change. If the staff home page crashes, run `imagelog` from **Staff panel → Install/Upgrade SQLS** once. The later fixes add more upgrade files; see [security-fixes/README.md](security-fixes/README.md).
 
 ## By design (not bugs, but they catch people out)
 
