@@ -639,6 +639,13 @@ function install(): void
         $errors[] = '<h2>
 <span style="background:yellow; position: relative;">Invalid game PayPal specified</span>';
     }
+    // The schema file must be one of the .sql files in sql/, named without the extension
+    $sqlname = (isset($_POST['sqlname']) && is_string($_POST['sqlname'])) ? $_POST['sqlname'] : '';
+    if (!preg_match('/^[A-Za-z0-9_-]{1,64}$/', $sqlname) || !is_file(__DIR__ . "/sql/{$sqlname}.sql"))
+    {
+        $errors[] = '<h2>
+<span style="background:yellow; position: relative;">Invalid SQL file name specified (use one of the files listed, without .sql)</span>';
+    }
     if (count($errors) > 0)
     {
         echo '<h1>Installation failed.</h1><br />
@@ -696,7 +703,7 @@ EOF;
     echo '... file written.<br />';
     echo 'Writing base database schema...<br />';
     
-	$filename = "./sql/{$_POST['sqlname']}.sql";	
+	$filename = __DIR__ . "/sql/{$sqlname}.sql";
 $templine = '';
 // Read in entire file
 $lines = file($filename);
