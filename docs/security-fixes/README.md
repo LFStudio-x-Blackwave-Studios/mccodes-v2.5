@@ -1,6 +1,6 @@
 # Security fixes, December 2026
 
-A private review of MCCodes v2.5 found 27 security issues: 2 critical, 4 high, 12 medium and 9 low. All are fixed. The full review stays private for now, and the creator gets it first. Each area's notes say what was wrong in a sentence and what changed, without exploit steps:
+A private review of MCCodes v2.5 found 27 security issues: 2 critical, 4 high, 12 medium and 9 low. All are fixed. The full review stays private for now; the creator has it. Each area's notes say what was wrong in a sentence and what changed, without exploit steps:
 
 - [accounts.md](accounts.md): theme change and image delete in preferences, demo accounts, passwords and login throttling, the remember-me and session cookies, the PayPal post-back.
 - [staff.md](staff.md): the staff file and image tools, search-area outcomes and the upgrader, the free search at the map square, the theme creator, staff settings, announcements and role CSRF.
