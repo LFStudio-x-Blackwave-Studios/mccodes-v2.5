@@ -27,9 +27,8 @@ echo "
    ";
 }
 			
-// Bust and bail are links, so they carry a token (A15 / B12)
-$bust_code = request_csrf_code('jailbust');
-$bail_code = request_csrf_code('jailbail');
+// Bust and bail are links, so they carry a token (A15 / B12), one per link so that
+// following one leaves the others working
 $res =
         $db->query(
             'SELECT `jail_reason`, `jail`, `level`, `username`, `userid`,
@@ -78,8 +77,8 @@ while ($row = $db->fetch_row($res))
         }
 		else {
 			echo"
-				[<a href='jailbust.php?ID={$row['userid']}&amp;verf={$bust_code}'>Bust</a>]
-				[<a href='jailbail.php?ID={$row['userid']}&amp;verf={$bail_code}'>Bail</a>]
+				[<a href='jailbust.php?ID={$row['userid']}&amp;verf=" . request_csrf_code("jailbust_{$row['userid']}") . "'>Bust</a>]
+				[<a href='jailbail.php?ID={$row['userid']}&amp;verf=" . request_csrf_code("jailbail_{$row['userid']}") . "'>Bail</a>]
 			</td>
 		</tr>
    ";

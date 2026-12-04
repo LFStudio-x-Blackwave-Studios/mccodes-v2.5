@@ -702,7 +702,8 @@ echo'<fieldset class="field_set1"><font color="black"><a href="preferences.php?a
 global $db, $ir;
 if(isset($_POST['delete'])){
   if (!isset($_POST['verf'])
-          || !verify_csrf_code('prefs_delete_image', stripslashes((string) $_POST['verf'])))
+          || !verify_csrf_code('prefs_delete_image_' . md5(basename(stripslashes(is_string($_POST['fname'] ?? null) ? $_POST['fname'] : ''))),
+                  stripslashes((string) $_POST['verf'])))
   {
       csrf_error('delete_image');
   }
@@ -728,7 +729,6 @@ if(isset($_POST['delete'])){
   }
 }
 global $db,$userid, $ir,$h;
-$delete_code = request_csrf_code('prefs_delete_image');
 $path    = 'images/display_pic/'.$ir['userid'].'/';
 $files = is_dir($path) ? array_diff(scandir($path), array('.', '..')) : [];
 foreach($files as $newvar){
@@ -742,7 +742,7 @@ foreach($files as $newvar){
     <p class="card-text">File name: '.$newvar.'</p>
   <form method="post">
     <input type="hidden" name="fname" value="'.htmlspecialchars($newvar, ENT_QUOTES).'">
-    <input type="hidden" name="verf" value="'.$delete_code.'">
+    <input type="hidden" name="verf" value="'.request_csrf_code('prefs_delete_image_' . md5($newvar)).'">
     <input type="submit" name="delete" value="Delete Image" class="btn btn-danger">
     </form>
 	<fieldset class="field_set1"><font color="black"><a href="preferences.php?action=uploadAvatar">Back To Images</a></div></fieldset>
