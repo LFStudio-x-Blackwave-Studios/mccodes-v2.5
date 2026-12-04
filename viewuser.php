@@ -117,7 +117,7 @@ else
    		";
         echo ($r['attack_image'])
                 ? '<a href="preferences.php?action=uploadAvatar"><img src="images/display_pic/' . $r['userid']
-                        . '/' . $r['attack_image']
+                        . '/' . htmlspecialchars($r['attack_image'], ENT_QUOTES, 'ISO-8859-1')
                         . '" width="150px" height="150px" alt="User Display Pic" title="User Display Pic" />'
                 : '<a href="preferences.php?action=uploadAvatar"><img src="images/noav.gif"></a>';
         $sh = check_access('manage_punishments') ? 'Staff Info' : '&nbsp;';

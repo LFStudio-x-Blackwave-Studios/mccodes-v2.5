@@ -28,7 +28,7 @@ location ~* /(installer\.lock|docker-compose\.yml|READ\ ME\ FIRST\.txt)$ { deny 
 
 ## M6 BBCode in forum posts and signatures
 
-The `javascript:` filter ran once, so a doubled or entity-encoded scheme still produced a script link, and `[style]` could cover the whole page. `[url]` now decodes the address and links it only if it is an absolute http or https URL; anything else shows the link text without a link. `[style]` keeps text styling only (colour, background colour, weight, italics, decoration and font family), so a post can't position or resize itself. The other tags are unchanged.
+The `javascript:` filter ran once, so a doubled or entity-encoded scheme still produced a script link, and `[style]` could cover the whole page. `[url]` now decodes the address and links it only if it is an absolute http or https URL; anything else is left as the poster typed it, with no link (changed by the second audit's A3 fix, see [audit2-forum.md](audit2-forum.md)). `[style]` keeps text styling only (colour, background colour, weight, italics, decoration and font family), so a post can't position or resize itself. The other tags are unchanged.
 
 ## M10 balance races
 
