@@ -201,10 +201,10 @@ Copy these files over your game's copies:
 
 `installer.php` only matters for new installs. If you already installed and the installer is in a backup folder, delete that folder, or create an empty `installer.lock` file in the game folder.
 
-No database change is needed. If the staff home page crashes, run `imagelog` from **Staff panel → Install/Upgrade SQLS** once.
+K1 to K16 need no database change. If the staff home page crashes, run `imagelog` from **Staff panel → Install/Upgrade SQLS** once. The later fixes add four upgrade files; see [security-fixes/README.md](security-fixes/README.md).
 
 ## By design (not bugs, but they catch people out)
 
 - **Forum #1 is staff-post only.** `forums.php:287` only shows "New Topic" in forum 1 to staff with `manage_forums`, the same as v2. Make your announcements board first.
 - **Fresh installs ship with no content.** There are no crimes, courses, jobs, shops or items, and only two houses and one city. Everything is created from the staff panel.
-- **Buying a house sets will to 0.** It refills through the 5-minute tick, which is broken (K1).
+- **Buying a house sets will to 0.** It refills through the 5-minute tick.

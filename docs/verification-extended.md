@@ -75,6 +75,8 @@ Players: `tester2`, `tester3` and `pollstaff` are made through staff Create user
 
 ## Results
 
+These results are from the first runs, on `main` at `cd59066`, before the fixes. Every K id below has been fixed since, and the steps that were expected failures are plain checks now. The current totals are in the [README](../.github/README.md): 261 checks, all passing on every database.
+
 ### Runs
 
 | Run | Database | SQL mode | Steps | Pass | Fail | Expected fail | Skip |

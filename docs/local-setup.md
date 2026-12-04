@@ -17,8 +17,7 @@ That one command:
 2. Builds a PHP 8.3 + Apache image with `mysqli` and `gd`, and full error reporting.
 3. Starts MySQL 8.0 on tmpfs, so every run is a clean database.
 4. Runs the web installer the way a person would. A random admin password is saved in `dev/test-accounts.env`, which git ignores.
-5. Adds the missing `imagelog` table through the game's own **Install/Upgrade SQLS** page (known issue K4).
-6. Runs the staff and player checks and a crawl of every page. Results go to `dev/out/`.
+5. Runs every check (`verify_seed`, `verify_play`, the extended scripts, the security regression checks and the follow-ups), then a crawl of every page. `dev/out/summary.txt` has one line per script.
 
 Then open <http://127.0.0.1:4567/login.php> and log in with the admin details from `dev/test-accounts.env`, or as `tester1`, whose password is the admin password reversed.
 
@@ -27,8 +26,10 @@ Useful knobs:
 | Setting | Default | Meaning |
 |---|---|---|
 | `DB_IMAGE` | `mysql:8.0` | e.g. `mariadb:10.11`, `mariadb:10.6` |
-| `SQL_MODE` | `loose` | `strict` keeps the database's default strict mode, which breaks sign-up (K3) |
+| `SQL_MODE` | `loose` | `strict` keeps the database's default strict mode |
+| `MCC_PAYPAL_MOCK` | off | `1` adds a local stand-in for PayPal's post-back, so the PayPal checks run instead of skipping |
 | `MCC_SUBNET` | `10.250.67.0/24` | Docker network for the stack; change it if it clashes |
+| `MCC_WEB_PORT`, `MCC_DB_PORT`, `COMPOSE_PROJECT_NAME` | `4567`, `33067`, `mcc25` | Run a second stack next to the first |
 
 Other scripts:
 

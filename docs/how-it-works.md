@@ -2,7 +2,8 @@
 
 A code-reading guide for developers joining v2.5.
 
-- Source read: this repository's root (the v2.5 zip as shipped, flat layout, 175 PHP files).
+- Source read: the v2.5 zip as shipped (this repository's first commit, `a981c2e`; flat layout, 175 PHP files). Line citations point at that commit.
+- Since then we have fixed every bug in [known-issues.md](known-issues.md) and every finding in [security-fixes/](security-fixes/). Where that changed how something works, the text below says so with **Now:**. The comparison with v2 in section 6 still describes the zip as shipped.
 - Compared against: MIT v2, [`davemacaulay/mccodesv2`](https://github.com/davemacaulay/mccodesv2) at HEAD `e911980`.
 - Written from reading the code, then checked against a running install (see [verification-2026-12-03.md](verification-2026-12-03.md)). Claims confirmed on the running game are marked **(verified)**; anything worked out but not seen directly is marked **(inferred)**.
 - Citations are `file.php:line` in the v2.5 tree unless marked v2.
@@ -15,7 +16,7 @@ A code-reading guide for developers joining v2.5.
 - A page starts by including one bootstrap file. The bootstrap opens the session, connects to MySQL, loads settings into `$set`, loads the player into `$ir`, and prints the page header and side menu.
 - The page then echoes HTML and runs SQL through the global `$db`. It ends with `$h->endpage()`.
 - Game time moves through "ticks": four cron jobs (1 min, 5 min, 1 hour, 1 day). They run either from the system crontab or "cronless", piggy-backed on page loads.
-- Staff rights come from roles (`staff_roles` + `users_roles`) checked with `check_access()`. v2.5 also brings back the old `users.user_level == 2` check in a few places.
+- Staff rights come from roles (`staff_roles` + `users_roles`) checked with `check_access()`. (**Now:** the admin-only pages check the `administrator` role; as shipped,) v2.5 also brings back the old `users.user_level == 2` check in a few places.
 - v2.5 adds: search areas, themes, a player image uploader, an avatar maker, demo accounts, teams ("famchoice"/guilds), renameable currencies, open/close registration, an SQL upgrader, and a reworked installer.
 
 ---
@@ -83,7 +84,7 @@ The default query is `SELECT u.*, us.* FROM users u INNER JOIN userstats us ON u
   - dies if the account has no email (`header.php:74-78`);
   - applies the flee penalty: EXP to 0 if `$_SESSION['attacking']` or `users.attacking` is set and this is not an attack page (`header.php:82-89`);
   - works out bar percentages; the donator lines at `header.php:90-91` are overwritten by `header.php:92`, so donators see no difference;
-  - includes `themes/{ThemeName}/logo.php` (`header.php:117-118`), which picks a random logo from `logos.txt`;
+  - includes `themes/{ThemeName}/logo.php` (`header.php:117-118`), which picks a random logo from `logos.txt`. **Now** `headers::theme_folder()` checks the stored theme name first and falls back to Default if it isn't a plain folder name or the folder is missing;
   - prints the player's display picture (`images/display_pic/{userid}/{attack_image}`) or `images/noav.gif`;
   - prints name, money (`$set['money']`, `$set['currsymb']`), level, crystals and the five bars;
   - dies with a message if the player is in federal jail (`header.php:160-173`) or if a file `ipbans/{IP}` exists (`header.php:174-180`).
@@ -101,7 +102,7 @@ A page calls `$h->endpage()` and usually `exit`. Many v2.5 pages instead call `s
 - `authenticate.php`:
   - checks the `login` CSRF token (`authenticate.php:13-17`);
   - looks up `login_name`;
-  - verifies the password as `md5(salt . md5(password))` (`global_func.php:1061-1085`). Rows with no salt are migrated in place (`authenticate.php:50-63`);
+  - verifies the password as `md5(salt . md5(password))` (`global_func.php:1061-1085`). Rows with no salt are migrated in place (`authenticate.php:50-63`). **Now:** new passwords use `password_hash()`; old md5 hashes still log in and are rehashed on that log-in. Failed log-ins are throttled per address, and per login name from one address (`login_attempts` table; behind a proxy, set the `client_ip_header` setting);
   - sets `$_SESSION['loggedin'] = 1` and `$_SESSION['userid']` (`authenticate.php:75-77`);
   - redirects to `loggedin.php`, using `game_url_scheme()` for http or https. As shipped, only this redirect detected the scheme; `globals.php`, `logout.php` and `macro2.php` were hard-coded to https.
 - `globals_nonauth.php:35-57` (new in v2.5): it expires the session after 20 minutes without a visit to a non-auth page, and rotates the session id every 3 minutes. **(inferred)** Because `globals.php` stores `started = true` and nonauth casts it to `1`, a session first started on an authed page counts as expired the first time it reaches a nonauth page. A logged-in player who opens a nonauth page more than 20 minutes after the last nonauth hit also loses the session.
@@ -109,9 +110,9 @@ A page calls `$h->endpage()` and usually `exit`. Many v2.5 pages instead call `s
 
 ### 1.8 CSRF
 
-- `request_csrf_code($formid)` stores `md5(mt_rand())` in `$_SESSION["csrf_{$formid}"]` (`global_func.php:988-997`).
+- `request_csrf_code($formid)` stores `md5(mt_rand())` in `$_SESSION["csrf_{$formid}"]` (`global_func.php:988-997`). **Now:** tokens come from `random_bytes()`, each form keeps its last 10 (so a second tab works), each is single-use, and every state-changing player and staff action carries one, links included (`&verf=`).
 - `request_csrf_html()` returns a hidden `verf` input. `verify_csrf_code()` accepts the token for 15 minutes and then deletes it (`global_func.php:1016-1043`).
-- Staff pages use `staff_csrf_stdverify()` (`sglobals.php:28-36`). Most of the new v2.5 pages use no CSRF token.
+- Staff pages use `staff_csrf_stdverify()` (`sglobals.php:28-36`). Most of the new v2.5 pages use no CSRF token. **Now:** they all do.
 
 ---
 
@@ -146,7 +147,7 @@ A page calls `$h->endpage()` and usually `exit`. Many v2.5 pages instead call `s
 - `lib/basic_error_handler.php:18` defines `const DEBUG = false`. Edit the file to turn it on.
 - `error_php()` (`basic_error_handler.php:78-137`) turns `E_WARNING`, `E_RECOVERABLE_ERROR`, `E_USER_ERROR` and `E_USER_WARNING` into `error_critical()`. That wipes the buffer, sends HTTP 500 and exits. Notices and deprecations show only when `DEBUG` is on.
 - In PHP 8, "Undefined array key" is an `E_WARNING`. So on `globals.php` pages any missing array key kills the page.
-- v2.5 change: with `DEBUG` off, `error_critical()` now prints `$debug_error` (file and line) instead of `$human_error` (`basic_error_handler.php:64`). Players see server paths.
+- v2.5 change: with `DEBUG` off, `error_critical()` now prints `$debug_error` (file and line) instead of `$human_error` (`basic_error_handler.php:64`). Players see server paths. **Now:** players see the short message again and the details go to the error log. All three bootstraps also register `error_exception()`, so an uncaught exception (a failed query, say) is logged and shows the generic error page, never SQL or a stack trace.
 - v2.5 change: the DB class now throws `Exception` instead of calling `error_critical()`. Nothing sets `set_exception_handler`, so a failed query becomes an uncaught exception. What the player sees then depends on PHP's `display_errors`. The only `try` around normal page code is the cronless block (`globals.php:47-52`).
 - `sglobals.php` and `globals_nonauth.php` no longer install the error handler at all (they did in v2).
 - `lib/installer_error_handler.php` is a separate handler used only by `installer.php:25-26`.
@@ -251,10 +252,9 @@ The installer prints the crontab lines (`installer.php:831-835`). Output goes to
 | Cron | Class file | Methods | Effect |
 |---|---|---|---|
 | `minute-1` | `CronOneMinute.php` | `updateJailHospitalTimes` | Takes N off `hospital` and `jail` (not below 0). Writes `hospital_count` and `jail_count` to `settings` (`CronOneMinute.php:42-67`). |
-| `minute-5` | `CronFiveMinute (1).php` | `updateUserStatBars` | Brave +(maxbrave/10 + 0.5), HP +maxhp/3, will +10, energy +maxenergy/12.5 (donators: /6), all times N and capped at max. Also sets `verified = 0` for everyone (`CronFiveMinute (1).php:49-66`). **Broken (verified):** the autoloader looks for `CronFiveMinute.php`. The class is never found, `run()` catches the error silently, and bars never refill. Renaming the file to `CronFiveMinute.php` is enough to make it work (tested). |
+| `minute-5` | `CronFiveMinute (1).php` | `updateUserStatBars` | Brave +(maxbrave/10 + 0.5), HP +maxhp/3, will +10, energy +maxenergy/12.5 (donators: /6), all times N and capped at max. Also sets `verified = 0` for everyone (`CronFiveMinute (1).php:49-66`). **Broken (verified):** the autoloader looks for `CronFiveMinute.php`. The class is never found, `run()` catches the error silently, and bars never refill. Renaming the file to `CronFiveMinute.php` is enough to make it work (tested). **Now:** the file is `CronFiveMinute.php` and the tick runs. |
 | `hour-1` | `CronOneHour.php` | `processGangCrimes`, `resetVerifiedStatus` | Counts down `gangCHOURS`. When it hits 0, a 50/50 roll pays the gang `ocMINMONEY`-`ocMAXMONEY`, writes `oclogs`, and sends every member an event. Then sets `verified = 0` (`CronOneHour.php:44-130`). |
-| `day-1` | `CronOneDay.php` | (none that work) | **Broken:** the file declares `final class CronOneHour`, a copy of the hourly job (`CronOneDay.php:8`). `CronOneDay` never exists. **(verified)** If the hour cron already loaded in the same request, loading this file is a fatal "Cannot declare class CronOneHour" that `catch` cannot stop, so one player's page dies about once an hour. Otherwise it is a silent "class not found". Either way `day-1` never updates `cron_times`, so cronless mode retries it on every page load. |
-
+| `day-1` | `CronOneDay.php` | (none that work) | **Broken:** the file declares `final class CronOneHour`, a copy of the hourly job (`CronOneDay.php:8`). `CronOneDay` never exists. **(verified)** If the hour cron already loaded in the same request, loading this file is a fatal "Cannot declare class CronOneHour" that `catch` cannot stop, so one player's page dies about once an hour. Otherwise it is a silent "class not found". Either way `day-1` never updates `cron_times`, so cronless mode retries it on every page load. **Now:** a real `CronOneDay` again: everything in 3.3, plus resetting `searches` to 25, counting `forumban` down, and deleting demo accounts older than 3 days. |
 > **Fixed after this guide was written:** the 5-minute file is now named `CronFiveMinute.php`, and `CronOneDay.php` is a real daily class again (v2's work below, plus the daily search reset). See [known-issues K1 and K2](known-issues.md).
 
 ### 3.3 What v2's `CronOneDay` did (all missing in v2.5 as shipped)
@@ -270,7 +270,7 @@ From v2 `crons/classes/CronOneDay.php:38-202`:
 | `updateBankInterests` | Bank 2% and cyber bank 7% a year, compounded daily (`pow(1 + r, 1/365.2425)`). |
 | `clearVotes` | `TRUNCATE votes`. |
 
-v2.5 also needs daily work that no cron does yet **(inferred from the columns and page text)**: reset `users.searches` to 25 (`searching.php:59` says "25 times a day"), expire demo accounts (`dummy_account.php` says "only valid for 3 days"), and the monthly team "cup" (`loggedin.php:58`).
+**Now** the daily tick also resets `users.searches`, counts forum bans down and expires demo accounts; the monthly team "cup" still has no code. As shipped, v2.5 also needed daily work that no cron did **(inferred from the columns and page text)**: reset `users.searches` to 25 (`searching.php:59` says "25 times a day"), expire demo accounts (`dummy_account.php` says "only valid for 3 days"), and the monthly team "cup" (`loggedin.php:58`).
 
 ### 3.4 Manual firing
 
@@ -285,7 +285,7 @@ As shipped, line 72 read `if ($set='use_timestamps_over_crons' > 0)`, an assignm
 ### 4.1 Two systems side by side
 
 1. **Roles (from v2).** `staff_roles` has one boolean column per permission (`sql/mccodes.sql:938-966`). `users_roles` links users to roles. Seed roles: Administrator (id 1, `administrator = 1`), Secretary, Assistant, Helper (`sql/mccodes.sql:973-977`). The installer gives the first account role 1 (`installer.php:820-822`).
-2. **`users.user_level` (from v1, brought back in v2.5).** The installer sets the admin to `user_level = 2` (`installer.php:763`). These checks use it, not roles: `staff.php:140` (basic settings), `staff.php:296` (announcements), `staff.php:326` (system info and logs on the staff home), `staff_themecreator.php:28` and `:62`, `searcharealist.php:33` (edit links), `announcements.php` (delete).
+2. **`users.user_level` (from v1, brought back in v2.5).** **Now:** the admin checks in `staff.php`, the theme creator, `announcements.php`, the search-area pages and the file tools use the `administrator` role; `staff_users.php` force-logout and the staff info on `viewuser.php` still use `user_level`. As shipped: the installer sets the admin to `user_level = 2` (`installer.php:763`). These checks use it, not roles: `staff.php:140` (basic settings), `staff.php:296` (announcements), `staff.php:326` (system info and logs on the staff home), `staff_themecreator.php:28` and `:62`, `searcharealist.php:33` (edit links), `announcements.php` (delete).
 
 ### 4.2 The checks
 
@@ -298,7 +298,7 @@ As shipped, line 72 read `if ($set='use_timestamps_over_crons' > 0)`, an assignm
 
 The role permissions are: `administrator`, `credit_all_users`, `credit_item`, `credit_user`, `edit_newspaper`, `manage_challenge_bots`, `manage_cities`, `manage_courses`, `manage_crimes`, `manage_donator_packs`, `manage_forums`, `manage_gangs`, `manage_houses`, `manage_items`, `manage_jobs`, `manage_player_reports`, `manage_polls`, `manage_punishments`, `manage_roles`, `manage_shops`, `manage_staff`, `manage_users`, `mass_mail`, `use_staff_forums`, `view_logs`, `view_user_inventory`.
 
-**Gap:** the new v2.5 admin pages use `sglobals.php` (any role) but call no `check_access()`. They are only *linked* from the admin block of `smenu.php:90-115`. Any staff member, even a Helper, can open them by URL: `addsareas.php`, `addsoutcomes.php`, `editsearching.php`, `editsearches.php`, `searchoutcomelist.php`, `createsearchareas.php`, `outcomehelp.php`, `sareauploader.php`, `testviewer.php`, `staff_fileviewer.php`, `upgrader.php`.
+**Now:** every one of these pages checks `check_access('administrator')` and uses CSRF tokens. **Gap, as shipped:** the new v2.5 admin pages use `sglobals.php` (any role) but call no `check_access()`. They are only *linked* from the admin block of `smenu.php:90-115`. Any staff member, even a Helper, can open them by URL: `addsareas.php`, `addsoutcomes.php`, `editsearching.php`, `editsearches.php`, `searchoutcomelist.php`, `createsearchareas.php`, `outcomehelp.php`, `sareauploader.php`, `testviewer.php`, `staff_fileviewer.php`, `upgrader.php`.
 
 ### 4.3 The staff menu (`smenu.php`)
 
@@ -339,12 +339,12 @@ The role permissions are: `administrator`, `credit_all_users`, `credit_item`, `c
 | `staff_special.php` | per action | Newspaper, mass mailer, donator packs | `papercontent`, `mail` |
 | `jailuser.php`, `mailban.php`, `staffnotes.php` | `manage_punishments` / `manage_users` | Quick actions from a profile | `fedjail`, `users`, `staffnotelogs` |
 | `stafflist.php` | player page | Public staff list | `users_roles`, `staff_roles` |
-| `staff_themecreator.php` (v2.5) | `user_level == 2` | Adds a `theme` row, creates `themes/{Folder}/images/{layout,logos}` and writes a starter CSS file | `theme` |
-| `staff_fileviewer.php` (v2.5) | any staff | Lists every `*.php` in the web root as links | none |
-| `testviewer.php`, `sareauploader.php` (v2.5) | any staff | Browse, upload or delete files in any folder typed into a form (allowed: jpg, png, pdf, zip, txt, docx, sql, ttf...) | none |
-| `upgrader.php` (v2.5) | any staff | Asks for DB credentials, then runs `upgrade/{name}.sql` line by line | any |
-| `searcharealist.php`, `addsareas.php`, `editsearching.php`, `createsearchareas.php` (v2.5) | any staff | Search areas CRUD | `s_areas` |
-| `searchoutcomelist.php`, `addsoutcomes.php`, `editsearches.php`, `outcomehelp.php` (v2.5) | any staff | Outcomes CRUD and SQL snippet help | `s_outcomes` |
+| `staff_themecreator.php` (v2.5) | `administrator` (was `user_level == 2`) | Adds a `theme` row, creates `themes/{Folder}/images/{layout,logos}` and writes a starter CSS file | `theme` |
+| `staff_fileviewer.php` (v2.5) | `administrator` (was any staff) | Lists every `*.php` in the web root as links | none |
+| `testviewer.php`, `sareauploader.php` (v2.5) | `administrator` (was any staff) | **Now:** upload, delete or rename images in `images/` (subfolders from a list) and `images/sareas/` only. As shipped: browse, upload or delete files in any folder typed into a form (allowed: jpg, png, pdf, zip, txt, docx, sql, ttf...) | none |
+| `upgrader.php` (v2.5) | `administrator` (was any staff) | Asks for DB credentials, then runs a file picked from the `upgrade/` folder line by line | any |
+| `searcharealist.php`, `addsareas.php`, `editsearching.php`, `createsearchareas.php` (v2.5) | `administrator` (was any staff) | Search areas CRUD | `s_areas` |
+| `searchoutcomelist.php`, `addsoutcomes.php`, `editsearches.php`, `outcomehelp.php` (v2.5) | `administrator` (was any staff) | Outcomes CRUD and SQL snippet help | `s_outcomes` |
 
 ---
 
@@ -360,7 +360,7 @@ The role permissions are: `administrator`, `credit_all_users`, `credit_item`, `c
 | `register.php` | Sign-up with optional captcha (`regcap_on`) and referral. Closed when `game_register == 'No'` (`register.php:13-17`). New users get `account_type 'Active'` and `ThemeName 'Default'` | `users`, `userstats`, `referals` |
 | `register_closed.php`, `demo_closed.php`, `error_page.php` (v2.5) | Static pages that exit. `error_page.php` is the generic login error ("blame Illusions") | none |
 | `login_options.php` (v2.5) | Register and Demo buttons under the login box | none |
-| `dummy_account.php` (v2.5, demo accounts) | Makes `{game_name}_{random}` with a password the visitor chooses. `account_type 'Demo'`, 10,000 money, 3 donator days (`dummy_account.php:138-150`). Demo users get a short menu (`mainmenu.php:105-108`) and are blocked from `userlist.php:12` | `users`, `userstats` |
+| `dummy_account.php` (v2.5, demo accounts) | Makes `{game_name}_{random}` with a password the visitor chooses. `account_type 'Demo'`, 10,000 money, 3 donator days (`dummy_account.php:138-150`). Demo users get a short menu (`mainmenu.php:105-108`) and are blocked from `userlist.php:12` **Now:** the server picks the name, the form carries a CSRF token, the captcha follows `regcap_on`, at most `demo_ip_limit` accounts per address a day (default 3), and the daily tick deletes demo accounts after 3 days. | `users`, `userstats` |
 | `checkun.php`, `checkem.php`, `check.php` | AJAX checks for username, email and password strength on sign-up (POST and XHR only) | `users` |
 | `captcha_verify.php` | Draws `$_SESSION['captcha']` as an image | none |
 | `macro1.php`, `macro2.php` | Anti-macro captcha that sets `verified = 1` | `users` |
@@ -375,7 +375,7 @@ The role permissions are: `administrator`, `credit_all_users`, `credit_item`, `c
 | `friendslist.php`, `blacklist.php` | Donator-only friend and enemy lists | `friendslist`, `blacklist` |
 | `mailbox.php`, `dlarchive.php` | Mail in/out, contacts, compose. `dlarchive.php` downloads your mail as a file | `mail`, `contactlist` |
 | `events.php` | Event feed. Clears `new_events` | `events` |
-| `announcements.php` | Read announcements. v2.5 adds delete for `user_level > 1` | `announcements` |
+| `announcements.php` | Read announcements. v2.5 adds add and delete for staff (**now** the `administrator` role, POST with a token) | `announcements` |
 | `newspaper.php` | Shows the paper | `papercontent` |
 | `polling.php`, `polls_view.php` | Vote, view closed polls | `polls` |
 | `forums.php` | Boards, topics, posts, BBCode (`class/bbcode_engine.php`), avatars and signatures. Gang and staff boards are gated | `forum_forums`, `forum_topics`, `forum_posts` |
@@ -438,12 +438,12 @@ Attack flow:
 - The menu link sits in the donator block (`mainmenu.php:102`). The page itself does not check donator status.
 - `searching.php` with no parameters lists unlocked areas at or below your level (`searching.php:69`).
 - `searching.php?area=X&x=0&y=0` draws a 10x10 grid over `images/sareas/{area}.jpg` (`searching.php:25-50`).
-- Clicking a square rolls `rfc = 1..1000` and picks a random outcome with `chance >= rfc`. It loops until one matches (`searching.php:130-135`). **(inferred)** An area with no outcomes loops forever.
-- Each click costs one search (`users.searches`). It costs no energy, even though the page requires at least 1 (`searching.php:21`).
+- Clicking a square rolls `rfc = 1..1000` and picks a random outcome with `chance >= rfc`. It loops until one matches (`searching.php:130-135`). **Now:** an area with no outcomes is refused before a search is spent (as shipped it would loop forever).
+- Each click costs one search (`users.searches`). It costs no energy, even though the page requires at least 1 (`searching.php:21`). **Now:** the search is spent with one conditional update before the roll, and opening the map (x=0,y=0) only shows the map; as shipped it rolled an outcome for free.
 - `good` and `bad` outcomes run the row's `sqlsyntax` after replacing `:myid:` (and `:time:` for bad) (`searching.php:146-158`). `outcomehelp.php` gives examples. One example targets `useritems`, a v1 table that does not exist.
-- `keycode` updates a `keycode` column that does not exist and redirects to `smessage.php`, which does not exist (`searching.php:159-164`).
+- `keycode` updates a `keycode` column that does not exist and redirects to `smessage.php`, which does not exist (`searching.php:159-164`). **Now:** it shows its text as a neutral outcome until that feature is built.
 - `npc` resets every `user_level = 0` account and redirects to `attack.php?ID={outcome}` (`searching.php:165-174`).
-- Nothing resets `searches` daily (section 3.3).
+- **Now** the daily tick resets `searches` to 25 (it didn't as shipped).
 
 ### 5.6 Themes (new in v2.5)
 
@@ -550,7 +550,7 @@ Modified files with substantial changes: `installer.php` (549 to 972 lines), `gl
 
 ### 7.5 Add a theme
 
-- **From the panel:** `staff_themecreator.php?action=newtheme` (admin, `user_level 2`). It inserts the `theme` row, makes the folders and writes `{ThemeDATA}.css`. You still upload images and add `logo.php`, `logos.txt` and `backdrop.txt` yourself.
+- **From the panel:** `staff_themecreator.php?action=newtheme` (the `administrator` role). It inserts the `theme` row, makes the folders and writes `{ThemeDATA}.css`. **Now** it also copies `logo.php`, `logos.txt`, `backdrop.txt` and the Default images, so the theme works straight away; the CSS name must match the folder name.
 - **By hand:** copy `themes/Default` to `themes/MyTheme`, rename the CSS to `MyTheme.css`, edit `logos.txt` and `backdrop.txt` (one image path per line), then `INSERT INTO theme (ThemeTITLE, ThemeDATA, ThemeLOCK, FolderName, PrevName) VALUES ('My Theme', 'MyTheme', 'No', 'MyTheme', 'MyTheme')`.
 - **Rules:** the folder name and the CSS base name must be equal, because `header.php` builds both from `ThemeName`. Players only see themes with `ThemeLOCK = 'No'`.
 
@@ -558,14 +558,19 @@ Modified files with substantial changes: `installer.php` (549 to 972 lines), `gl
 
 ## 8. Things to know before changing code
 
-These are facts read from the code, listed so nobody trips over them. Not exhaustive. Functional bugs with evidence are in [known-issues.md](known-issues.md).
+These are the patterns the code follows now, after the fixes. New code should follow them too. The bugs and security issues behind them are in [known-issues.md](known-issues.md) and [security-fixes/](security-fixes/).
 
-| Where | What |
+| Topic | What to do |
 |---|---|
-| Crons | Five-minute and daily ticks do not run (3.2). In cronless mode the daily cron is retried on every page load. |
-| Missing schema | `imagelog` (staff home), `houses.hDESCRIPT` (estate), `users.keycode`, `smessage.php` (search keycode outcome). |
-| Strict SQL mode | Several inserts (`register.php`, `staff_users.php`) leave out `NOT NULL` columns that have no default. They only work when MySQL/MariaDB runs without `STRICT_TRANS_TABLES`. |
-| Two permission systems | `user_level` and roles are not kept in sync. Granting the Administrator role does not give the basic settings page or the theme creator. |
-| Error display | Non-debug errors show file and line (2.3). DB errors are uncaught exceptions. |
-| Moved installer | `installer.php:845` moves the installer into a folder the admin names, still under the web root. Opening it there dies with a fatal (it can't find `global_func.php`) and the `index.php` it writes there is a PHP parse error **(verified)**. |
-| Security | A security review of 2.5 found 27 issues. All are fixed; [security-fixes/](security-fixes/) says what changed in each area. New code should follow the same patterns: CSRF tokens on every state change, `check_access()` for staff pages, conditional updates for balances, escaped output. |
+| Staff pages | Start with `sglobals.php`, then `check_access('the_permission')`. Use `check_access('administrator')` for admin-only tools, not `user_level`. |
+| Forms and action links | Every state change carries a CSRF token: `request_csrf_html('id')` in forms, `&verf=` + `request_csrf_code('id')` in links, then `verify_csrf_code()` (players) or `staff_csrf_stdverify()` (staff). Request one token per page, outside any loop. |
+| Money and other balances | Take the amount in one conditional update (`... WHERE money >= X`), check `affected_rows()`, then credit. The tables are MyISAM, so there are no transactions to lean on. |
+| Output | Escape player and staff text with `htmlspecialchars()`. BBCode links and images accept only http(s) addresses. |
+| Errors | Players see a short message; details go to the error log. Don't `die()` with SQL or paths. |
+| Passwords | `hash_user_password()` and `verify_user_password()`; never md5. |
+| Remote URLs | Fetch only through `remote_url_public_ip()`, `remote_image_size()` or `get_filesize_remote()`, which refuse private addresses. |
+| Visitor address | Use `client_ip()` for per-address limits, not `REMOTE_ADDR`, so proxies work. |
+| Strict SQL mode | Name every `NOT NULL` column without a default in an INSERT. The game must work under MySQL 8 and MariaDB defaults. |
+| Schema changes | Add them to `sql/mccodes.sql` (fresh installs) and to a new `upgrade/<name>.sql` (existing games, run from the staff upgrader). |
+| Cron classes | The file name must match the class name exactly. |
+| Checks | Add a step to the `dev/verify_*.py` scripts, make it fail first, and run `dev/run_all.sh` (and `dev/matrix.sh` before a release). |

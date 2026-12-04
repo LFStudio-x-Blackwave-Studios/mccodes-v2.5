@@ -40,13 +40,15 @@ The details, plus the creator's own `docker-compose.yml` route, are in [docs/loc
 | Doc | What's in it |
 |---|---|
 | [How it works](../docs/how-it-works.md) | Request lifecycle, database layer, ticks, staff permissions, every feature page, what changed from v2, and how to extend it |
-| [Known issues](../docs/known-issues.md) | What's broken, with evidence and suggested fixes |
+| [Known issues](../docs/known-issues.md) | Every bug found (K1 to K40), with evidence and how each was fixed |
+| [Extended verification](../docs/verification-extended.md) | The checks for sign-up, PayPal, gangs, staff tools, crontab mode and more, and the bugs they found |
+| [Security fixes](../docs/security-fixes/) | What changed for each security finding, and how to upgrade an existing game |
 | [Verification, 2026-12-03](../docs/verification-2026-12-03.md) | Every step of the first check and what it found |
 | [Local setup](../docs/local-setup.md) | Running it on your machine |
 
 ## Repository layout
 
-- **Root:** the game, exactly as the creator ships it. The first commit is his `mccodesv25.zip` byte for byte. Only `testsite.zip` is left out: it is a copy of a hosted test site with server logs in it, and the game doesn't use it.
+- **Root:** the game. The first commit is the creator's `mccodesv25.zip` byte for byte, minus `testsite.zip` (a copy of a hosted test site with server logs in it, which the game doesn't use). Our fixes are separate commits on top, so you can see exactly what changed.
 - **`dev/`:** the local Docker stack and the verification scripts.
 - **`docs/`:** our notes.
 - **`.github/`:** this page and the security policy. The root `README.md` is the original MCC2 manual, left as it was.
