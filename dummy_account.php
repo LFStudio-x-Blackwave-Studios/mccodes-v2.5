@@ -110,6 +110,19 @@ if (isset($_POST['password']))
     // At most demo_ip_limit demo accounts per address per day (default 3)
     $demo_limit = (int) ($set['demo_ip_limit'] ?? 3);
     $e_ip = $db->escape(client_ip());
+    // Count and create under a per-address lock, so a burst of sign-ups can't all pass
+    // the count before any of them is saved (B14). MySQL drops the lock when this
+    // request's connection closes, whichever way the page ends.
+    $demo_lock = $db->escape('mcc_demo_' . md5(client_ip()));
+    $lq = $db->query("SELECT GET_LOCK('{$demo_lock}', 10)");
+    $got_lock = (int) $db->fetch_single($lq);
+    $db->free_result($lq);
+    if ($got_lock !== 1)
+    {
+        echo "The demo sign-up is busy. Please try again in a moment.<br />
+		&gt; <a href='dummy_account.php'>Back</a>";
+        register_footer();
+    }
     $q = $db->query(
             "SELECT COUNT(`userid`)
              FROM `users`
@@ -203,6 +216,7 @@ if (isset($_POST['password']))
         $db->query(
                 "INSERT INTO `userstats`
         	     VALUES($i, 10, 10, 10, 10, 10)");
+        $db->query("DO RELEASE_LOCK('{$demo_lock}')");
 
         
         echo "<h1>Your Demo Account has been Created.</h1><br />
