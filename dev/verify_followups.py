@@ -240,5 +240,75 @@ def _():
     return "refused, not saved"
 
 
+def _login_as(name, pw, xff):
+    """Log in through the real form, sending X-Forwarded-For; returns True if the game accepts it."""
+    import http.cookiejar, urllib.request
+    jar = http.cookiejar.CookieJar()
+    op = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar))
+    hdr = {"X-Forwarded-For": xff, "User-Agent": "mcc25-verify/1"}
+    b = op.open(urllib.request.Request(BASE + "/login.php", headers=hdr)).read().decode("utf-8", "replace")
+    tok = re.search(r"name='verf' value='([^']+)'", b).group(1)
+    data = urllib.parse.urlencode({"username": name, "password": pw, "verf": tok, "save": "OFF"}).encode()
+    try:
+        b = op.open(urllib.request.Request(BASE + "/authenticate.php", data=data, headers=hdr)).read().decode("utf-8", "replace")
+    except Exception as e:
+        b = str(e)
+    return "loggedin" in b or "Welcome" in b or "General Info" in b
+
+
+@step("log-in throttle: failures from one address don't lock the player out elsewhere (behind a proxy)")
+def _():
+    sql("delete from login_attempts")
+    sql("update settings set conf_value='HTTP_X_FORWARDED_FOR' where conf_name='client_ip_header'")
+    try:
+        for _ in range(12):
+            _login_as(P_USER, "wrong-password", "203.0.113.5")
+        blocked_attacker = not _login_as(P_USER, P_PASS, "203.0.113.5")
+        owner_ok = _login_as(P_USER, P_PASS, "198.51.100.7")
+        rows = one("select count(*) c, min(ip) ip from login_attempts")
+    finally:
+        sql("update settings set conf_value='' where conf_name='client_ip_header'")
+        sql("delete from login_attempts")
+    assert owner_ok, "the real owner was locked out from another address"
+    assert blocked_attacker, "the attacking address was not throttled"
+    assert rows["ip"] == "203.0.113.5", f"recorded address {rows['ip']} (expected the proxy header's address)"
+    return f"attacker address blocked after {rows['c']} failures; owner logs in from another address"
+
+
+@step("without a proxy header setting, a forged X-Forwarded-For is ignored")
+def _():
+    sql("delete from login_attempts")
+    sql("update settings set conf_value='' where conf_name='client_ip_header'")
+    _login_as(P_USER, "wrong-password", "192.0.2.99")
+    r = one("select ip from login_attempts order by id desc limit 1")
+    sql("delete from login_attempts")
+    assert r and r["ip"] != "192.0.2.99", f"stored {r}"
+    return f"stored the connection address {r['ip']}"
+
+
+@step("a second tab's form still works after the first was used")
+def _():
+    P = Session(P_USER, P_PASS)
+    sql(f"update users set brave=maxbrave, jail=0, hospital=0 where userid={PID}")
+    st, b1 = P.get("criminal.php")
+    st, b2 = P.get("criminal.php")
+    l1 = re.search(r"href=['\"]?(docrime\.php\?c=\d+&amp;verf=[0-9a-f]+)", b1).group(1).replace("&amp;", "&")
+    l2 = re.search(r"href=['\"]?(docrime\.php\?c=\d+&amp;verf=[0-9a-f]+)", b2).group(1).replace("&amp;", "&")
+    st, r2 = P.get(l2); clean(r2, "tab 2 crime")
+    sql(f"update users set brave=maxbrave, jail=0, hospital=0 where userid={PID}")
+    st, r1 = P.get(l1); clean(r1, "tab 1 crime")
+    assert "blocked" not in r1.lower(), "the older tab's link was refused"
+    st, r1b = P.get(l1)
+    assert "blocked" in r1b.lower(), "a used link worked twice"
+    return "both tabs' links work once each; reusing one is refused"
+
+
+@step("Basic Settings shows the currency symbol, not its HTML code")
+def _():
+    st, b = A.get("staff.php?action=basicset"); clean(b, "basic settings")
+    assert "Change the symbol &amp;#163;" not in b, "symbol label double-escaped"
+    return "label prints the stored symbol"
+
+
 json.dump(results, open(os.path.join(HERE, "out", "verify-followups.json"), "w"), indent=1)
 print(f"\n{sum(r['ok'] for r in results)}/{len(results)} passed")

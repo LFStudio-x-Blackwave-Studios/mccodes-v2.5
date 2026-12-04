@@ -82,6 +82,7 @@ $for   = $buyer;
 // request record a txn, so a repeated or simultaneous notification credits nothing.
 // The tables ship as MyISAM, where the transaction has no effect; on InnoDB it makes
 // the record and the credit one unit.
+$recorded = false;
 $db->query('START TRANSACTION');
 try {
     $db->query(
@@ -91,6 +92,7 @@ try {
         $db->query('ROLLBACK');
         die('');
     }
+    $recorded = true;
     // all seems to be in order, credit it.
     $db->query(
         "UPDATE `users` AS `u`
@@ -106,5 +108,14 @@ try {
     $db->query('COMMIT');
 } catch (Throwable $e) {
     $db->query('ROLLBACK');
+    // MyISAM ignores ROLLBACK: take back the record this request made, so PayPal's
+    // retry of the same notification can still credit it
+    if ($recorded) {
+        try {
+            $db->query("DELETE FROM `dps_accepted` WHERE `dpTXN` = '{$txn_db}'");
+        } catch (Throwable $ignored) {
+        }
+    }
+    error_log('IPN credit failed for txn ' . $txn_id . ': ' . $e->getMessage());
     throw $e;
 }

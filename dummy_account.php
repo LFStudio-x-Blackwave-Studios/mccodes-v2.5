@@ -109,7 +109,7 @@ if (isset($_POST['password']))
     }
     // At most demo_ip_limit demo accounts per address per day (default 3)
     $demo_limit = (int) ($set['demo_ip_limit'] ?? 3);
-    $e_ip = $db->escape((string) $_SERVER['REMOTE_ADDR']);
+    $e_ip = $db->escape(client_ip());
     $q = $db->query(
             "SELECT COUNT(`userid`)
              FROM `users`
@@ -157,7 +157,7 @@ if (isset($_POST['password']))
         $_POST['ref'] =
                 (isset($_POST['ref']) && is_numeric($_POST['ref']))
                         ? abs(intval($_POST['ref'])) : '';
-        $IP = $db->escape($_SERVER['REMOTE_ADDR']);
+        $IP = $db->escape(client_ip());
         if ($_POST['ref'])
         {
             $q =

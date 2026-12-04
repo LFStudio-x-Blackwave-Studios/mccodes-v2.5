@@ -163,7 +163,8 @@ function basicsettings(): void
             'game_name', 'game_owner', 'game_description', 'paypal',
             'validate_on', 'validate_period', 'regcap_on', 'sendcrys_on',
             'sendbank_on', 'use_timestamps_over_crons', 'ct_refillprice', 'ct_iqpercrys', 'ct_moneypercrys',
-            'willp_item','game_register','game_demo','currsymb','currcode','famchoice','fam1','fam2','fam3','fam4'
+            'willp_item','game_register','game_demo','currsymb','currcode','famchoice','fam1','fam2','fam3','fam4',
+            'client_ip_header'
         ];
 
         foreach ($_POST as $k => $v) {
@@ -183,6 +184,7 @@ function basicsettings(): void
 		$game_register = htmlspecialchars((string) ($set['game_register'] ?? ''), ENT_QUOTES, 'UTF-8');
         $game_demo = htmlspecialchars((string) ($set['game_demo'] ?? ''), ENT_QUOTES, 'UTF-8');
 		$currsymb = htmlspecialchars((string) ($set['currsymb'] ?? ''), ENT_QUOTES, 'UTF-8');
+		$client_ip_header = htmlspecialchars((string) ($set['client_ip_header'] ?? ''), ENT_QUOTES, 'UTF-8');
 		$currcode = htmlspecialchars((string) ($set['currcode'] ?? ''), ENT_QUOTES, 'UTF-8');
 		$famchoice = htmlspecialchars((string) ($set['famchoice'] ?? ''), ENT_QUOTES, 'UTF-8');
 		$fam1 = htmlspecialchars((string) ($set['fam1'] ?? ''), ENT_QUOTES, 'UTF-8');
@@ -281,13 +283,14 @@ function basicsettings(): void
 		
 		Change the word {$money_word} to: <input type='text' name='money' value='{$money_word}' /><br />
 			 Change the word {$crystals_word} to: <input type='text' name='crystals' value='{$crystals_word}' /><br />
-			 Change the symbol {$currsymb} to: <input type='text' name='currsymb' value='{$currsymb}' /><br />
+			 Change the symbol {$set['currsymb']} to: <input type='text' name='currsymb' value='{$currsymb}' /><br />
 			 Change the Curency code {$currcode} to: <input type='text' name='currcode' value='{$currcode}' /><br />
 			  Change Family Name {$famchoice} to: <input type='text' name='famchoice' value='{$famchoice}' /><br />
 			 Change Guild 1 Name {$fam1} to: <input type='text' name='fam1' value='{$fam1}' /><br />
 Change Guild 2 Name {$fam2} to: <input type='text' name='fam2' value='{$fam2}' /><br />
 Change Guild 3 Name {$fam3} to: <input type='text' name='fam3' value='{$fam3}' /><br />
 Change Guild 4 Name {$fam4} to: <input type='text' name='fam4' value='{$fam4}' /><br />
+Visitor IP header (only behind a proxy such as Cloudflare, e.g. HTTP_CF_CONNECTING_IP; leave empty otherwise): <input type='text' name='client_ip_header' value='{$client_ip_header}' /><br />
          <br />
         Will Potion Item: <select name='willp_item'>
         <option value='0'>None</option>";

@@ -7,9 +7,10 @@ If you run a game on the original v2.5 zip, update it:
 1. Back up your database and game folder.
 2. Copy this repository's game files over yours, keeping your `config.php`.
 3. Delete `info.php`, `master.php` and `testsite.zip` from your web root if they're there.
-4. Run the three upgrade files from the staff panel, as listed in [docs/security-fixes/README.md](../docs/security-fixes/README.md).
+4. Run the four upgrade files from the staff panel, as listed in [docs/security-fixes/README.md](../docs/security-fixes/README.md).
 5. Delete the folder the installer moved itself into.
-6. Turn PHP's `display_errors` off on a live server. On nginx, add the deny rules from [docs/security-fixes/gameplay.md](../docs/security-fixes/gameplay.md).
+6. Behind Cloudflare or another proxy, set "Visitor IP header" in Basic Settings (see the upgrade notes).
+7. Turn PHP's `display_errors` off on a live server. On nginx, add the deny rules from [docs/security-fixes/gameplay.md](../docs/security-fixes/gameplay.md).
 
 ## Reporting a vulnerability
 

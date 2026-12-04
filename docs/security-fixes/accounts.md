@@ -69,3 +69,10 @@ With `willp_item` unset (0, the install default), a will potion payment was acce
 ## K28 Refused upload with few team points
 
 A refused upload by a player with 5 or fewer team points crashed half way, because it read the team setting from the player's row. It now reads `famchoice` from the game settings, so the jail reason, the points reset, the image log row and the event are all saved.
+
+## Follow-ups from the code review
+
+- The per-name log-in throttle now counts failures per login name and address together, so nobody can lock another player out of their account. The per-address limit is unchanged.
+- Per-address limits (log-in throttle, demo accounts) use `client_ip()`. Behind a proxy, staff set the header that carries the visitor's real address in Basic Settings ("Visitor IP header"). It's empty by default, so a forged header is ignored. Upgrade file: `client_ip_header`.
+- If crediting a PayPal payment fails after the transaction was recorded, the handler removes that record, so PayPal's retry can credit it. MyISAM ignores ROLLBACK, so this is done by hand.
+- CSRF tokens: each form keeps its last 10 tokens, so a second tab or the Back button still works. Each token still works once, for 15 minutes.

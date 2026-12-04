@@ -989,10 +989,15 @@ function request_csrf_code(string $formid): string
 {
     // Generate the token from a cryptographically secure source
     $token = bin2hex(random_bytes(16));
-    // Insert/Update it
-    $issue_time = time();
-    $_SESSION["csrf_{$formid}"] =
-            ['token' => $token, 'issued' => $issue_time];
+    // Keep the last few tokens for this form, so a second tab or the Back button still works.
+    // Each token is still good for one use only, for 15 minutes.
+    $tokens = $_SESSION["csrf_{$formid}"] ?? [];
+    if (!is_array($tokens) || isset($tokens['token']))
+    {
+        $tokens = []; // older single-token sessions start fresh
+    }
+    $tokens[] = ['token' => $token, 'issued' => time()];
+    $_SESSION["csrf_{$formid}"] = array_slice($tokens, -10);
     return $token;
 }
 
@@ -1025,18 +1030,28 @@ function verify_csrf_code(string $formid, string $code): bool
     }
     else
     {
-        // From here on out we always want to remove the token when we're done - so don't return immediately
-        $verified = false;
-        $token = $_SESSION["csrf_{$formid}"];
-        // Expiry time on a form?
-        $expiry = 900; // hacky lol
-        if ($token['issued'] + $expiry > time())
+        $expiry = 900;
+        $tokens = $_SESSION["csrf_{$formid}"];
+        if (isset($tokens['token']))
         {
-            // It's ok, check the contents
-            $verified = hash_equals((string)$token['token'], $code);
-        } // don't need an else case - verified = false
-        // Remove the token before finishing
-        unset($_SESSION["csrf_{$formid}"]);
+            $tokens = [$tokens]; // older single-token session
+        }
+        $verified = false;
+        $keep = [];
+        foreach ($tokens as $token)
+        {
+            if (!is_array($token) || ($token['issued'] ?? 0) + $expiry <= time())
+            {
+                continue; // expired
+            }
+            if (!$verified && hash_equals((string) $token['token'], $code))
+            {
+                $verified = true; // used up: not kept
+                continue;
+            }
+            $keep[] = $token;
+        }
+        $_SESSION["csrf_{$formid}"] = $keep;
         return $verified;
     }
 }
@@ -1137,6 +1152,30 @@ function generate_pass_salt(): string
  * The scheme the game was reached on, for building absolute redirects.
  * Honours a TLS-terminating proxy (X-Forwarded-Proto) as well as direct HTTPS.
  */
+/**
+ * The visitor's address for per-IP limits (log-in throttle, demo accounts).
+ * Behind Cloudflare or another reverse proxy every visitor arrives from the proxy's
+ * addresses, so staff can name the header the proxy puts the real address in
+ * (setting client_ip_header, e.g. HTTP_CF_CONNECTING_IP or HTTP_X_FORWARDED_FOR).
+ * Only set it when the game really is behind that proxy, or visitors could fake it.
+ */
+function client_ip(): string
+{
+    global $set;
+    $ip = (string) ($_SERVER['REMOTE_ADDR'] ?? '');
+    $header = strtoupper(trim((string) ($set['client_ip_header'] ?? '')));
+    if ($header !== '' && preg_match('/^HTTP_[A-Z0-9_]+$/', $header) && !empty($_SERVER[$header]))
+    {
+        // X-Forwarded-For can hold a list; the first entry is the visitor
+        $candidate = trim(explode(',', (string) $_SERVER[$header])[0]);
+        if (filter_var($candidate, FILTER_VALIDATE_IP))
+        {
+            $ip = $candidate;
+        }
+    }
+    return $ip;
+}
+
 function game_url_scheme(): string
 {
     $is_https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
