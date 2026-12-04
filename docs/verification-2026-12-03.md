@@ -167,7 +167,7 @@ Fixing K6 uncovered a second problem under it, the same in v2: the cron handler 
 
 ## Later passes
 
-The extended checks ([verification-extended.md](verification-extended.md)) cover everything listed below except solving the captcha and a real PayPal payment. After the K17 to K40 and security fixes, `dev/matrix.sh` with `MCC_PAYPAL_MOCK=1` runs 257 checks on each of the five database setups, all passing, with no crawl errors.
+The extended checks ([verification-extended.md](verification-extended.md)) cover everything listed below except solving the captcha and a real PayPal payment. After the K17 to K40 and security fixes, `dev/matrix.sh` with `MCC_PAYPAL_MOCK=1` runs 261 checks on each of the five database setups, all passing, with no crawl errors.
 
 ## Not covered by this first pass
 
