@@ -164,13 +164,19 @@ function basicsettings(): void
             'validate_on', 'validate_period', 'regcap_on', 'sendcrys_on',
             'sendbank_on', 'use_timestamps_over_crons', 'ct_refillprice', 'ct_iqpercrys', 'ct_moneypercrys',
             'willp_item','game_register','game_demo','currsymb','currcode','famchoice','fam1','fam2','fam3','fam4',
-            'client_ip_header', 'site_url'
+            'client_ip_header', 'money', 'crystals', 'site_url'
         ];
 
         // The site address is used for absolute links, so it is saved only as a plain http(s) address (or empty)
         if (isset($_POST['site_url']) && is_string($_POST['site_url'])) {
             $site_url = parse_site_url($_POST['site_url']);
             $_POST['site_url'] = $site_url !== null ? $site_url[0] . '://' . $site_url[1] : '';
+        }
+        // The currency words are printed as they are all over the game, so they are stored encoded, as the installer does
+        foreach (['money', 'crystals'] as $word) {
+            if (isset($_POST[$word]) && is_string($_POST[$word])) {
+                $_POST[$word] = htmlentities(html_entity_decode($_POST[$word], ENT_QUOTES, 'ISO-8859-1'), ENT_QUOTES, 'ISO-8859-1');
+            }
         }
 
         // On/off settings are stored as 0 or 1 only
