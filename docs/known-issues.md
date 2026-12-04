@@ -119,7 +119,7 @@ Also fixed in that pass: the `[userbox]` BBCode tag crashed the forum topic page
 - **Evidence:**
   - After logout, `index.php` answered `302 → https://127.0.0.1:4567/login.php`.
   - The shipped `docker-compose.yml` maps port 443, but `php:8.3-apache` has no TLS set up, so logout goes nowhere.
-- **Fixed:** a new helper, `game_url_scheme()` in `global_func.php`, picks http or https the way `authenticate.php` already did (HTTPS, port 443, or `X-Forwarded-Proto: https` from a proxy). `globals.php`, `logout.php`, `macro2.php` and `authenticate.php` all use it.
+- **Fixed:** a new helper, `game_url_scheme()` in `global_func.php`, picks http or https the way `authenticate.php` already did (HTTPS, port 443, or `X-Forwarded-Proto: https` from a proxy). `globals.php`, `logout.php`, `macro2.php` and `authenticate.php` all use it. Since the second audit, those redirects are relative and need no scheme at all ([audit2-staff.md](security-fixes/audit2-staff.md)).
 
 ### K8. Welcome page shows `&#163;` (Minor, new)
 

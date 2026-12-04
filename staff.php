@@ -167,6 +167,12 @@ function basicsettings(): void
             'client_ip_header'
         ];
 
+        // On/off settings are stored as 0 or 1 only
+        foreach (['validate_on', 'regcap_on', 'sendcrys_on', 'sendbank_on', 'use_timestamps_over_crons'] as $onoff) {
+            if (isset($_POST[$onoff])) {
+                $_POST[$onoff] = ($_POST[$onoff] === '1') ? '1' : '0';
+            }
+        }
         foreach ($_POST as $k => $v) {
             if (in_array($k, $allowed_keys, true) && (is_string($v) || is_numeric($v))) {
                 $safe_k = $db->escape((string) $k);

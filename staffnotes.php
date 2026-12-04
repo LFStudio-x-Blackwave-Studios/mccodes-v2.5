@@ -16,6 +16,13 @@ if (!check_access('manage_users')) {
     exit;
 }
 
+if (!isset($_POST['verf']) || !is_string($_POST['verf'])
+        || !verify_csrf_code('staffnotes', stripslashes($_POST['verf']))) {
+    echo 'This change has been blocked for your security. Please go back, reload the profile and try again.
+    <br />&gt; <a href="index.php">Go Home</a>';
+    $h->endpage();
+    exit;
+}
 $_POST['ID']         =
     (isset($_POST['ID']) && is_numeric($_POST['ID']))
         ? abs(intval($_POST['ID'])) : '';
@@ -26,6 +33,13 @@ $_POST['staffnotes'] =
         : '';
 if (empty($_POST['ID']) || empty($_POST['staffnotes'])) {
     echo 'You must enter data for this to work.
+    <br />&gt; <a href="index.php">Go Home</a>';
+    $h->endpage();
+    exit;
+}
+// Notes on an administrator's account are for administrators to change
+if (!staff_may_act_on($_POST['ID'])) {
+    echo 'Only an administrator can change the notes on an administrator\'s account.
     <br />&gt; <a href="index.php">Go Home</a>';
     $h->endpage();
     exit;
