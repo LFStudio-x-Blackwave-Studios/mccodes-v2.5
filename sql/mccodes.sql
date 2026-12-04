@@ -913,7 +913,8 @@ INSERT INTO `settings` (`conf_id`, `conf_name`, `conf_value`, `data_type`) VALUE
 (15, 'login_max_ip', '30', 'int'),
 (16, 'login_max_account', '10', 'int'),
 (17, 'demo_ip_limit', '3', 'int'),
-(18, 'client_ip_header', '', 'string');
+(18, 'client_ip_header', '', 'string'),
+(19, 'site_url', '', 'string');
 
 -- --------------------------------------------------------
 
@@ -1884,7 +1885,7 @@ ALTER TABLE `referals`
 -- AUTO_INCREMENT for table `settings`
 --
 ALTER TABLE `settings`
-  MODIFY `conf_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=19;
+  MODIFY `conf_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=20;
 
 --
 -- AUTO_INCREMENT for table `shopitems`

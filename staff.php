@@ -164,8 +164,14 @@ function basicsettings(): void
             'validate_on', 'validate_period', 'regcap_on', 'sendcrys_on',
             'sendbank_on', 'use_timestamps_over_crons', 'ct_refillprice', 'ct_iqpercrys', 'ct_moneypercrys',
             'willp_item','game_register','game_demo','currsymb','currcode','famchoice','fam1','fam2','fam3','fam4',
-            'client_ip_header'
+            'client_ip_header', 'site_url'
         ];
+
+        // The site address is used for absolute links, so it is saved only as a plain http(s) address (or empty)
+        if (isset($_POST['site_url']) && is_string($_POST['site_url'])) {
+            $site_url = parse_site_url($_POST['site_url']);
+            $_POST['site_url'] = $site_url !== null ? $site_url[0] . '://' . $site_url[1] : '';
+        }
 
         // On/off settings are stored as 0 or 1 only
         foreach (['validate_on', 'regcap_on', 'sendcrys_on', 'sendbank_on', 'use_timestamps_over_crons'] as $onoff) {
@@ -191,6 +197,7 @@ function basicsettings(): void
         $game_demo = htmlspecialchars((string) ($set['game_demo'] ?? ''), ENT_QUOTES, 'UTF-8');
 		$currsymb = htmlspecialchars((string) ($set['currsymb'] ?? ''), ENT_QUOTES, 'UTF-8');
 		$client_ip_header = htmlspecialchars((string) ($set['client_ip_header'] ?? ''), ENT_QUOTES, 'UTF-8');
+		$site_url = htmlspecialchars((string) ($set['site_url'] ?? ''), ENT_QUOTES, 'UTF-8');
 		$currcode = htmlspecialchars((string) ($set['currcode'] ?? ''), ENT_QUOTES, 'UTF-8');
 		$famchoice = htmlspecialchars((string) ($set['famchoice'] ?? ''), ENT_QUOTES, 'UTF-8');
 		$fam1 = htmlspecialchars((string) ($set['fam1'] ?? ''), ENT_QUOTES, 'UTF-8');
@@ -297,6 +304,7 @@ Change Guild 2 Name {$fam2} to: <input type='text' name='fam2' value='{$fam2}' /
 Change Guild 3 Name {$fam3} to: <input type='text' name='fam3' value='{$fam3}' /><br />
 Change Guild 4 Name {$fam4} to: <input type='text' name='fam4' value='{$fam4}' /><br />
 Visitor IP header (only behind a proxy such as Cloudflare, e.g. HTTP_CF_CONNECTING_IP; leave empty otherwise): <input type='text' name='client_ip_header' value='{$client_ip_header}' /><br />
+Site address for links and PayPal (e.g. https://example.com or https://example.com/game; empty uses the server's own name): <input type='text' name='site_url' value='{$site_url}' /><br />
          <br />
         Will Potion Item: <select name='willp_item'>
         <option value='0'>None</option>";
