@@ -971,7 +971,8 @@ function inv_user_view(): void
 function inv_delete(): void
 {
     global $db, $h;
-    if (!check_access('manage_user_inventory'))
+    // There is no manage_user_inventory permission, so this refused everyone
+    if (!check_access('manage_users'))
     {
         echo 'You cannot access this area.<br />
         &gt; <a href="staff.php">Go Back</a>';
