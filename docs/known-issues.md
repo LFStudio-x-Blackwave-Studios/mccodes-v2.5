@@ -4,7 +4,7 @@ Found during the first verification pass on 2026-12-03 ([verification-2026-12-03
 
 "New" means the problem is not in the MIT v2 release ([`davemacaulay/mccodesv2`](https://github.com/davemacaulay/mccodesv2)). "Inherited" means v2 has it too.
 
-Security findings are not listed here. They have been shared privately with the maintainer first (see [SECURITY.md](../.github/SECURITY.md)).
+Security findings are not listed here; see [security-fixes/](security-fixes/) for what was fixed. The full review stays private for now.
 
 ## Summary
 
