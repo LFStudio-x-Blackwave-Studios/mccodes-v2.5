@@ -6,7 +6,7 @@ declare(strict_types=1);
  * Copyright (C) 2005-2012 Dabomstew
  *
  * Released under the MIT License by the copyright holders; see LICENSE.
- * (This file used to carry the older MCCodes Customer License notice.)
+ * (This replaces the pre-MIT licence notice the file used to carry.)
  *
  * File: bbcode_engine.php
  * @noinspection SpellCheckingInspection
