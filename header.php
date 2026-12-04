@@ -149,7 +149,10 @@ include "$randomise";
 OUT;
 if($ir['attack_image'])
 {
-print "<center><a href='preferences.php?action=uploadAvatar'><img src='images/display_pic/{$ir['userid']}/{$ir['attack_image']}' width='200' height='100' border='5' alt='{$ir['username']} YourDisplay Pic' title='{$ir['username']} Your Display Pic'  /></a></center><br><br>";
+// Both go inside quoted attributes. Names are stored already encoded, so don't encode twice.
+$side_pic = htmlspecialchars((string)$ir['attack_image'], ENT_QUOTES, 'ISO-8859-1');
+$side_name = htmlspecialchars((string)$ir['username'], ENT_QUOTES, 'ISO-8859-1', false);
+print "<center><a href='preferences.php?action=uploadAvatar'><img src='images/display_pic/{$ir['userid']}/{$side_pic}' width='200' height='100' border='5' alt='{$side_name} YourDisplay Pic' title='{$side_name} Your Display Pic'  /></a></center><br><br>";
 }
 if ($ir['attack_image'] == '')
 {
