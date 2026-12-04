@@ -361,12 +361,12 @@ function edit_crime_sub(): void
             ? abs(intval($_POST['crimeID'])) : 0;
     if (empty($_POST['crimeID']) || empty($_POST['crimeNAME']) || empty($_POST['crimeBRAVE'])
         || empty($_POST['crimePERCFORM'])
-        || empty($_POST['crimeSUCCESSMUNY'])
-        || empty($_POST['crimeSUCCESSCRYS'])
+        || $_POST['crimeSUCCESSMUNY'] === ''
+        || $_POST['crimeSUCCESSCRYS'] === ''
         || empty($_POST['crimeGROUP']) || empty($_POST['crimeITEXT'])
         || empty($_POST['crimeSTEXT']) || empty($_POST['crimeFTEXT'])
-        || empty($_POST['crimeJTEXT']) || empty($_POST['crimeJAILTIME'])
-        || empty($_POST['crimeJREASON']) || empty($_POST['crimeXP'])) {
+        || empty($_POST['crimeJTEXT']) || $_POST['crimeJAILTIME'] === ''
+        || empty($_POST['crimeJREASON']) || $_POST['crimeXP'] === '') {
         echo 'One or more of the inputs seems to be of the wrong format,
         		please go back and try again.<br />
         &gt; <a href="staff_crimes.php?action=editcrime">Go back</a>';
