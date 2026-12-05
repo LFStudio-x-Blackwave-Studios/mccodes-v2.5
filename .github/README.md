@@ -11,18 +11,18 @@ MCCodes v2.5 is a community update of the open-source **MCCodes v2** browser gam
 
 ## Status
 
-The first verification pass ran on 2026-12-03 against the code exactly as shipped, on PHP 8.3 with MySQL 8.0, MariaDB 10.11 and MariaDB 10.6. Since then we have fixed every bug it and the later passes found (K1 to K44 in [known-issues](../docs/known-issues.md) and [verification-extended](../docs/verification-extended.md)), and all 27 findings of a security review ([security-fixes](../docs/security-fixes/)). A second private audit later that month found 20 more; all are fixed, and each has a check that failed without its fix ([verification-audit2](../docs/verification-audit2-2026-12-04.md)).
+The first verification pass ran on 2026-12-03 against the code exactly as shipped, on PHP 8.3 with MySQL 8.0, MariaDB 10.11 and MariaDB 10.6. Since then we have fixed every bug it and the later passes found (K1 to K44 in [known-issues](../docs/known-issues.md) and [verification-extended](../docs/verification-extended.md)), and all 27 findings of a security review ([security-fixes](../docs/security-fixes/)). A second private audit the same day found 20 more, and two independent reviews of those fixes found a few more problems; all are fixed, and each has a check that failed without its fix ([verification-audit2](../docs/verification-audit2-2026-12-04.md)).
 
 | Area | As shipped | Now |
 |---|---|---|
-| Automated checks | 8 staff and 27 player checks; 25 player checks pass | 344 checks, all passing, on every database below |
+| Automated checks | 8 staff and 27 player checks; 25 player checks pass | 359 checks, all passing, on every database below |
 | Coverage | Install, staff content tools, core player features | Also sign-up, demo accounts, PayPal (local mock), gangs, combat, battle tent, polls, search areas, themes, uploads, two-player markets, staff tools, real crontab mode, and a regression check per security fix |
 | Strict SQL mode (MySQL 8 / MariaDB default) | New players can't be created | Works |
 | Game ticks | 5-minute refill and daily tick broken | All four run, in cronless and crontab mode |
 | Page crawl | 5 of 287 pages with errors | 0 of about 410 logged in, 0 of 117 logged out |
 | Security | 2 critical, 4 high, 12 medium, 9 low, then 20 more from a second audit | All fixed |
 
-Checked on MySQL 8.0 (strict and non-strict), MariaDB 10.11 (strict and non-strict) and MariaDB 10.6. Not automated: solving the sign-up captcha, and a real PayPal payment.
+Checked on MySQL 8.0 (strict and non-strict), MariaDB 10.11 (strict and non-strict) and MariaDB 10.6 (strict and non-strict). Not automated: solving the sign-up captcha, and a real PayPal payment.
 
 ## Quick start (local)
 
