@@ -54,6 +54,16 @@ A vote is saved only if the player's voting record is still the one the page rea
 
 The job and job rank edit forms passed the saved job rank and job, which come back from the database as text, to dropdown functions that only take a number in this game, so both forms ended in a PHP error before they were shown. We found this while checking fix 3, and cast the values to numbers. v2's dropdowns take either, so this one was v2.5 only.
 
+## 13. The slots bet token
+
+Sections 13 and 14 came on 5 December, after the merge, and close the two small items the review round had left open.
+
+After the review round, roulette's bet forms carried a single-use token but the slot machine's didn't. Its only guard was the old anti-refresh number in the link, which says nothing about where the request came from. The bet form and the "Another time, same bet" form now carry a single-use token like roulette's, and a bet without one is refused before any money moves.
+
+## 14. upgrade/login_attempts.sql run twice
+
+The file created the throttle table and added its settings with no check, so a second run stopped on "table already exists" or added the settings again. The table is now created only if it is missing, and each setting is added only if there is none, so the file is safe to run again, like `site_url.sql`.
+
 ## Checks we strengthened
 
 - The first fight step (A14 / B8) now takes its attack token from the target's own page while the fight is still allowed, then moves the target to another city, puts the two players in one gang or lowers the target's health, and only then plays the turn. Before, the token came from a fight with a different player, so the step passed on the token's target alone and never reached the location, gang or health check.
@@ -69,4 +79,4 @@ Each fix was kept as a patch. We took it out of a fresh site copy with `git appl
 
 ## Upgrading
 
-Run `site_url` from the staff upgrader if you haven't yet; running it again is safe. Then set Site address in Basic Settings. Nothing else in this round changes the database.
+Run `site_url` from the staff upgrader if you haven't yet; running it again is safe. Then set Site address in Basic Settings. `upgrade/login_attempts.sql` changed only so that it is safe to run again; if you ran it before, there is nothing more to do. Nothing else in this round changes the database.

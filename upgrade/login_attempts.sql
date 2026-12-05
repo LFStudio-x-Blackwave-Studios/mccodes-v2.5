@@ -1,5 +1,5 @@
 -- Upgrade for existing games: log-in throttling and the demo account limit.
--- Run once from the staff upgrader (sql name: login_attempts).
+-- Safe to run more than once. Run it from the staff upgrader (sql name: login_attempts).
 -- Fresh installs already have all of this in sql/mccodes.sql.
 --
 -- login_attempts holds failed log-ins for authenticate.php. Until this table
@@ -8,7 +8,7 @@
 -- from one address / for one login name.
 -- demo_ip_limit: demo accounts allowed per address per day (dummy_account.php).
 
-CREATE TABLE `login_attempts` (
+CREATE TABLE IF NOT EXISTS `login_attempts` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `ip` varchar(45) NOT NULL DEFAULT '',
   `login_name` varchar(255) NOT NULL DEFAULT '',
@@ -18,7 +18,6 @@ CREATE TABLE `login_attempts` (
   KEY `login_time` (`login_name`(191), `attempt_time`)
 ) ENGINE=MyISAM DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
-INSERT INTO `settings` (`conf_name`, `conf_value`, `data_type`) VALUES
-('login_max_ip', '30', 'int'),
-('login_max_account', '10', 'int'),
-('demo_ip_limit', '3', 'int');
+INSERT INTO `settings` (`conf_name`, `conf_value`, `data_type`) SELECT 'login_max_ip', '30', 'int' FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `settings` WHERE `conf_name` = 'login_max_ip');
+INSERT INTO `settings` (`conf_name`, `conf_value`, `data_type`) SELECT 'login_max_account', '10', 'int' FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `settings` WHERE `conf_name` = 'login_max_account');
+INSERT INTO `settings` (`conf_name`, `conf_value`, `data_type`) SELECT 'demo_ip_limit', '3', 'int' FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `settings` WHERE `conf_name` = 'demo_ip_limit');
