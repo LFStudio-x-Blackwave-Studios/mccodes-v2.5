@@ -64,6 +64,8 @@ After the review round, roulette's bet forms carried a single-use token but the 
 
 The file created the throttle table and added its settings with no check, so a second run stopped on "table already exists" or added the settings again. The table is now created only if it is missing, and each setting is added only if there is none, so the file is safe to run again, like `site_url.sql`.
 
+With 13 and 14 in, `dev/run_all.sh` passes 361 of 361 steps with no crawl problems on MySQL 8.0, MariaDB 10.11 and MariaDB 10.6, each loose and strict. One MariaDB 10.11 strict run in v2 stopped before the installer because the web container was not answering yet; it passed on a rerun, and `dev/install.sh` now waits for the web server before it starts.
+
 ## Checks we strengthened
 
 - The first fight step (A14 / B8) now takes its attack token from the target's own page while the fight is still allowed, then moves the target to another city, puts the two players in one gang or lowers the target's health, and only then plays the turn. Before, the token came from a fight with a different player, so the step passed on the token's target alone and never reached the location, gang or health check.
