@@ -445,6 +445,7 @@ Attack flow:
 - `keycode` updates a `keycode` column that does not exist and redirects to `smessage.php`, which does not exist (`searching.php:159-164`). **Now:** it shows its text as a neutral outcome until that feature is built.
 - `npc` resets every `user_level = 0` account and redirects to `attack.php?ID={outcome}` (`searching.php:165-174`).
 - **Now** the daily tick resets `searches` to 25 (it didn't as shipped).
+- **The starter area.** `upgrade/starter_search_area.sql` adds one level 1 area called The Old Town, with a good, a neutral and a bad outcome, so an administrator can see how the whole thing works before writing their own. The map picture is `images/sareas/starter.jpg`, a 10x10 grid of 60px cells that `dev/make_starter_map.py` draws. It is not seeded into a fresh install: run the file from the staff upgrader when you want it, and delete the area from the area list when you do not. The file is safe to run again.
 
 ### 5.6 Themes (new in v2.5)
 

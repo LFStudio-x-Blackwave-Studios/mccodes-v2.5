@@ -53,7 +53,7 @@ The details, plus the creator's own `docker-compose.yml` route, are in [docs/loc
 - **Root:** the game. The first commit is the creator's `mccodesv25.zip` byte for byte, minus `testsite.zip` (a copy of a hosted test site with server logs in it, which the game doesn't use). Our fixes are separate commits on top, so you can see exactly what changed.
 - **`dev/`:** the local Docker stack and the verification scripts.
 - **`docs/`:** our notes.
-- **`upgrade/`:** SQL files run from the staff panel's Install/Upgrade SQLS page when upgrading an existing game (see [SECURITY.md](SECURITY.md)).
+- **`upgrade/`:** SQL files run from the staff panel's Install/Upgrade SQLS page when upgrading an existing game (see [SECURITY.md](SECURITY.md)). One of them, `starter_search_area`, is optional and adds a sample search area so you can see how searching works.
 - **`.github/`:** this page and the security policy. The root `README.md` is the original MCC2 manual, left as it was.
 
 Nothing in `dev/`, `docs/` or `.github/` is needed to run the game. Don't upload them to your web host.

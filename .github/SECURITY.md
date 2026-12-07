@@ -15,6 +15,8 @@ If you run a game on the original v2.5 zip, update it:
 7. Behind Cloudflare or another proxy, set "Visitor IP header" in Basic Settings (see the upgrade notes).
 8. Turn PHP's `display_errors` off on a live server. On nginx, add the deny rules from [docs/security-fixes/gameplay.md](../docs/security-fixes/gameplay.md).
 
+There is one more upgrade file, `starter_search_area`, which is optional and not a security fix. It adds a sample search area so you can see how searching works. See [docs/security-fixes/README.md](../docs/security-fixes/README.md).
+
 ## Reporting a vulnerability
 
 Please use GitHub's private vulnerability reporting (**Security → Report a vulnerability** on this repository). Please don't open a public issue.

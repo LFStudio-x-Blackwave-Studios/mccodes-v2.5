@@ -187,6 +187,34 @@ def one(query):
     return rows[0] if rows else None
 
 
+def sql_file(path):
+    """Run a .sql file against the test database, the way the staff upgrader does.
+
+    The staff upgrader (upgrader.php) reads the file line by line, skips the
+    lines starting with "--", and runs the accumulated text whenever a line
+    ends with a semicolon. This does the same thing, so a file that works here
+    works on a real game.
+    """
+    with open(path, encoding="utf-8") as handle:
+        lines = handle.readlines()
+    statement = ""
+    for line in lines:
+        if line.startswith("--") or line.strip() == "":
+            continue
+        statement += line
+        if line.strip().endswith(";"):
+            sql(statement)
+            statement = ""
+    if statement.strip():
+        raise RuntimeError(f"{path}: the last statement has no semicolon")
+    return True
+
+
+def sql_rows(query):
+    """The rows of a query as a list, always a list even when there are none."""
+    return sql(query)
+
+
 # ---------------------------------------------------------------------------
 # Extras for the extended checks (verify_accounts/social/economy/staff/crons.py)
 

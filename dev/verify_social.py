@@ -4,7 +4,7 @@ themes, image upload and the avatar maker. Run after verify_seed.py. Writes out/
 Players tester2 and tester3 are made through staff "Create user"; each step sets its own preconditions."""
 import os, re, sys, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from mcclib import (Session, ENV, sql, one, text, Steps, Skip, clean, body, U, setu, setting, set_settings, parse_forms,
+from mcclib import (Session, ENV, sql, sql_file, sql_rows, one, text, Steps, Skip, clean, body, U, setu, setting, set_settings, parse_forms,
                     post_form, make_player, player_pw, arm, fight, web, HERE)
 
 steps = Steps("social")
@@ -447,6 +447,59 @@ def _():
     assert not listed, "locked area is listed"
     assert "Locked" in b and s1 == s0, f"locked area searched anyway (searches {s0}->{s1}): {body(b, 160)}"
     return "refused"
+
+@steps("search areas: the starter area upgrade file adds a working level 1 area with all three outcome types")
+def _():
+    # The file an administrator runs from the staff upgrader.
+    upgrade = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "upgrade", "starter_search_area.sql")
+    assert os.path.isfile(upgrade), f"missing {upgrade}"
+
+    # The map picture ships with the game.
+    picture = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "images", "sareas", "starter.jpg")
+    assert os.path.isfile(picture), f"missing {picture}"
+    from PIL import Image
+    with Image.open(picture) as im:
+        assert im.size == (600, 600), f"starter map is {im.size}, the grid is 10x10 at 60px"
+
+    # Start from nothing, so the file is the thing that adds the area.
+    sql("DELETE FROM s_outcomes WHERE area='starter'")
+    sql("DELETE FROM s_areas WHERE url='starter'")
+    sql_file(upgrade)
+
+    area = one("select * from s_areas where url='starter'")
+    assert area, "the starter area was not added"
+    assert int(area["level"]) == 1, f"starter area level {area['level']}"
+    assert area["Locked"].lower() == "unlocked", f"starter area Locked {area['Locked']}"
+    assert "images/sareas/starter.jpg" in area["display"], f"starter area display {area['display']}"
+
+    outcomes = sql_rows("select type, outcome, sqlsyntax from s_outcomes where area='starter'")
+    kinds = sorted(o["type"] for o in outcomes)
+    assert kinds == ["bad", "good", "neutral"], f"starter area outcome types {kinds}"
+    good = next(o for o in outcomes if o["type"] == "good")
+    bad = next(o for o in outcomes if o["type"] == "bad")
+    assert ":myid:" in good["sqlsyntax"], good["sqlsyntax"]
+    assert ":myid:" in bad["sqlsyntax"], bad["sqlsyntax"]
+
+    # A player can search it and one of the outcomes lands.
+    setu("searches=25, energy=maxenergy, jail=0, hospital=0, level=1, money=0", P2)
+    st, b = S2.get("searching.php"); clean(b, "searching list")
+    assert "area=starter" in b, "the starter area is not listed"
+    st, b = S2.get("searching.php?area=starter&x=4&y=4"); clean(b, "starter search")
+    assert "Outcome" in b, f"no outcome came back: {body(b, 200)}"
+    money, jail, searches = int(U("money", P2)), int(U("jail", P2)), int(U("searches", P2))
+    assert money == 500 or jail == 30, f"the outcome did not change money or jail (money {money}, jail {jail})"
+    assert searches == 24, f"searches {searches}"
+    # The bad outcome can leave the player in jail, so put them back the way the other checks
+    # expect to find them.
+    setu("money=2000000, crystals=200, jail=0, hospital=0, searches=25, energy=maxenergy", P2)
+
+    # Running it again must not add a second area or a second set of outcomes.
+    sql_file(upgrade)
+    areas = sql_rows("select id from s_areas where url='starter'")
+    outcomes = sql_rows("select id from s_outcomes where area='starter'")
+    assert len(areas) == 1, f"the area was added twice ({len(areas)})"
+    assert len(outcomes) == 3, f"the outcomes were added twice ({len(outcomes)})"
+    return "area level 1, one good, one neutral and one bad outcome, the map is 600x600, running it again changes nothing"
 
 # ---------------------------------------------------------------- themes, uploads, avatar maker
 

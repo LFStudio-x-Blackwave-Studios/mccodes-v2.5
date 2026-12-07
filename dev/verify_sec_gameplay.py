@@ -457,7 +457,12 @@ def _():
     S1.get(f"itemuse.php?ID={pot}")
     S1.post(f"equip_weapon.php?ID={wep}", {"type": "equip_secondary"})
     S1.get("unequip.php?type=equip_primary")
-    assert inv() == i0 and U("will", P1) == "0", f"inventory {i0} -> {inv()}, will {U('will', P1)}"
+    # The potion was not used, so will is still 0. A 5-minute tick can land during these requests
+    # and add 10 back, the same way it added energy during the burst in the second audit, so the
+    # check is that the potion did not take effect (which would set will to its maximum of 100)
+    # and that the item is still in the bag.
+    will = int(U("will", P1))
+    assert inv() == i0 and will < 100, f"inventory {i0} -> {inv()}, will {will}"
     assert (U("equip_primary", P1), U("equip_secondary", P1)) == (str(WEAPON), "0"), "equipment changed"
     # attack: a turn link without the token plays no turn
     arm(P2, WEAPON)

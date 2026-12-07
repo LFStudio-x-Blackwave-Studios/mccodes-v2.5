@@ -41,3 +41,7 @@ One limit stays, and we state it plainly rather than call it fixed: behind a pro
 7. Turn PHP's `display_errors` off on a live server.
 
 Existing passwords keep working. Each one is moved to the new hashing the next time that player logs in.
+
+## Optional: a starter search area
+
+`starter_search_area` is not a security fix and you do not need it. It adds one level 1 search area called The Old Town, with a good, a neutral and a bad outcome, so you can see how searching works before you write your own areas. Run it from the staff upgrader if you want it, and delete the area from the area list when you have your own. It is safe to run again and it does not change any existing area or outcome.
