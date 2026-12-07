@@ -307,7 +307,7 @@ The role permissions are: `administrator`, `credit_all_users`, `credit_item`, `c
 | Block | Permission | Links |
 |---|---|---|
 | General | any staff | Back to game, Staff home |
-| Admin (new in v2.5) | `administrator` | Upgrader, Edit user, Check running crons, Basic settings, Add announcement, Fire cron, View all files, Theme setup, Search area setup, Game images uploader (`smenu.php:90-115`) |
+| Admin (new in v2.5) | `administrator` | Upgrader, Edit user, Check running crons, Basic settings, Add announcement, Fire cron, View all files, Theme setup, Search area setup, Game images uploader, and the four staff image viewers (`smenu.php:90-115`) |
 | Staff roles | `manage_roles` / `manage_staff` | View/create/edit/delete roles; grant/revoke roles |
 | Users | `manage_users`, `view_user_inventory`, `credit_user`, `credit_all_users`, `manage_player_reports` | Create/edit/delete user, inventory, credit, mass payment, force logout, reports |
 | Items | `manage_items`, `credit_item` | Create/edit/delete item, add item type, give item |
@@ -342,6 +342,7 @@ The role permissions are: `administrator`, `credit_all_users`, `credit_item`, `c
 | `staff_themecreator.php` (v2.5) | `administrator` (was `user_level == 2`) | Adds a `theme` row, creates `themes/{Folder}/images/{layout,logos}` and writes a starter CSS file | `theme` |
 | `staff_fileviewer.php` (v2.5) | `administrator` (was any staff) | Lists every `*.php` in the web root as links | none |
 | `testviewer.php`, `sareauploader.php` (v2.5) | `administrator` (was any staff) | **Now:** upload, delete or rename images in `images/` (subfolders from a list) and `images/sareas/` only. As shipped: browse, upload or delete files in any folder typed into a form (allowed: jpg, png, pdf, zip, txt, docx, sql, ttf...) | none |
+| `avatarviewer.php`, `userdisplayviewer.php`, `themeviewer.php` (v2.5) | `administrator` | Staff image viewers for `avatars/`, `images/display_pic/` and `themes/`. **Now:** all four viewers share `lib/image_viewer.php`, each with its own CSRF token id, and refuse symlinks, traversal, dotfiles and files whose real type does not match the extension | none |
 | `upgrader.php` (v2.5) | `administrator` (was any staff) | Asks for DB credentials, then runs a file picked from the `upgrade/` folder line by line | any |
 | `searcharealist.php`, `addsareas.php`, `editsearching.php`, `createsearchareas.php` (v2.5) | `administrator` (was any staff) | Search areas CRUD | `s_areas` |
 | `searchoutcomelist.php`, `addsoutcomes.php`, `editsearches.php`, `outcomehelp.php` (v2.5) | `administrator` (was any staff) | Outcomes CRUD and SQL snippet help | `s_outcomes` |
@@ -367,7 +368,7 @@ The role permissions are: `administrator`, `credit_all_users`, `credit_item`, `c
 | `loggedin.php` | Landing page. Warns admins if `installer.php` exists. v2.5: on first visit, puts the player in a random team `fam1`-`fam4` and creates `images/display_pic/{id}/` (`loggedin.php:36-74`). Shows stats and the newspaper | `users`, `papercontent` |
 | `index.php` | Home: name, level, money, crystals, HP, property, team (`$set['famchoice']: $ir['guild']`, `index.php:20-23`) | `users` (+`houses`) |
 | `preferences.php` | Change gender, password, name, display picture URL, forum avatar and signature. v2.5 adds theme change (`preferences.php:447-472`) and the image manager (upload, list, delete, `preferences.php:474-699`) | `users` |
-| `attackimageuploader.php` (v2.5, avatars) | Uploads the profile image to `images/display_pic/{id}/` and sets `users.attack_image`. A bad file costs 5 `guild_points`, or 300 minutes of jail when points are low (`attackimageuploader.php:110-130`). Logs to `imagelog` | `users`, `imagelog` |
+| `attackimageuploader.php` (v2.5, avatars) | Uploads the profile image to `images/display_pic/{id}/` and sets `users.attack_image`. A bad file costs 5 `guild_points`, or 300 minutes of jail when points are low (`attackimageuploader.php:110-130`). Logs to `imagelog`. **Now:** the folder quota is checked in PHP instead of emptying the folder with a shell command, and the file is checked before the player's row changes | `users`, `imagelog` |
 | `create_avatar.php` + `_avatar_created.php` (v2.5, avatars) | Avatar maker. Pick a background (`avatars/1-16.gif`), font and colour. `_avatar_created.php` draws the PNG with GD from GET parameters. Not saved anywhere | none |
 | `viewuser.php` | Profile: v2.5 shows the uploaded image and hours/minutes for jail and hospital | `users`, `gangs`, `houses`, `cities`, `fedjail`, `referals` |
 | `userlist.php`, `usersonline.php`, `halloffame.php`, `stats.php` | Player list (v2.5 shows account type), online list, rankings, game statistics | `users`, `userstats`, `gangs`, `events`, `mail`, `inventory` |
@@ -569,6 +570,7 @@ These are the patterns the code follows now, after the fixes. New code should fo
 | Errors | Players see a short message; details go to the error log. Don't `die()` with SQL or paths. |
 | Passwords | `hash_user_password()` and `verify_user_password()`; never md5. |
 | Remote URLs | Fetch only through `remote_url_public_ip()`, `remote_image_size()` or `get_filesize_remote()`, which refuse private addresses. |
+| Image files | Use `lib/image_viewer.php` for staff image management. Check the real file on disk with `finfo` and `getimagesize()`, match the MIME type to the extension, refuse symlinks and paths outside the root, and never build a shell command from a request. |
 | Visitor address | Use `client_ip()` for per-address limits, not `REMOTE_ADDR`, so proxies work. |
 | Strict SQL mode | Name every `NOT NULL` column without a default in an INSERT. The game must work under MySQL 8 and MariaDB defaults. |
 | Schema changes | Add them to `sql/mccodes.sql` (fresh installs) and to a new `upgrade/<name>.sql` (existing games, run from the staff upgrader). |

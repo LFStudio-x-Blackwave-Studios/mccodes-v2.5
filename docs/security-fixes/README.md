@@ -8,6 +8,14 @@ A private review of MCCodes v2.5 found 27 security issues: 2 critical, 4 high, 1
 
 Every fix has a regression check in `dev/verify_sec_accounts.py`, `dev/verify_sec_staff.py` or `dev/verify_sec_gameplay.py`. Each check failed against the unfixed code first.
 
+## Our own findings, December 2026
+
+Neither private review covered the player attack-image uploader, and the staff image managers were only partly covered, so we hardened those ourselves and wrote down what changed:
+
+- [images-and-menu.md](images-and-menu.md): the player attack-image uploader, the four staff image managers and the staff menu.
+
+The checks are in `dev/verify_sec_images_smenu.py`.
+
 ## Second audit, December 2026
 
 The same day, 4 December, we had a second private audit done of this game (ids B1 to B20) and of MCCodes v2 (ids A1 to A25), which shares most of the code, and then two independent reviews of our fixes for it. All 20 of this game's findings are fixed, and so are the v2 findings whose code is here too and what the reviews found. The notes give both audits' ids so the two repositories can be compared:
