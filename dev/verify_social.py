@@ -480,18 +480,37 @@ def _():
     assert ":myid:" in good["sqlsyntax"], good["sqlsyntax"]
     assert ":myid:" in bad["sqlsyntax"], bad["sqlsyntax"]
 
-    # A player can search it and one of the outcomes lands.
+    # A player can search it and each kind of outcome does what it says. Which outcome comes up
+    # is random, so each kind is searched for on its own: the other two are given a chance of 0,
+    # which can never come up, and then put back afterwards.
     setu("searches=25, energy=maxenergy, jail=0, hospital=0, level=1, money=0", P2)
     st, b = S2.get("searching.php"); clean(b, "searching list")
     assert "area=starter" in b, "the starter area is not listed"
-    st, b = S2.get("searching.php?area=starter&x=4&y=4"); clean(b, "starter search")
-    assert "Outcome" in b, f"no outcome came back: {body(b, 200)}"
-    money, jail, searches = int(U("money", P2)), int(U("jail", P2)), int(U("searches", P2))
-    assert money == 500 or jail == 30, f"the outcome did not change money or jail (money {money}, jail {jail})"
-    assert searches == 24, f"searches {searches}"
+
+    def only(kind):
+        sql("UPDATE s_outcomes SET chance=0 WHERE area='starter' AND type<>'%s'" % kind)
+        sql("UPDATE s_outcomes SET chance=1000 WHERE area='starter' AND type='%s'" % kind)
+
+    for kind, marker in (("good", "Good Outcome"), ("bad", "Bad Outcome"), ("neutral", "Neutral Outcome")):
+        only(kind)
+        setu("searches=25, energy=maxenergy, jail=0, hospital=0, level=1, money=0", P2)
+        st, b = S2.get("searching.php?area=starter&x=4&y=4"); clean(b, f"starter search ({kind})")
+        assert marker in b, f"the {kind} outcome did not come back: {body(b, 200)}"
+        money, jail, searches = int(U("money", P2)), int(U("jail", P2)), int(U("searches", P2))
+        if kind == "good":
+            assert money == 500 and jail == 0, f"the good outcome did not pay: money {money}, jail {jail}"
+        elif kind == "bad":
+            assert jail == 30, f"the bad outcome did not jail the player: jail {jail}"
+        else:
+            assert money == 0 and jail == 0, f"the neutral outcome changed something: money {money}, jail {jail}"
+        assert searches == 24, f"searches {searches}"
+
     # The bad outcome can leave the player in jail, so put them back the way the other checks
-    # expect to find them.
+    # expect to find them, and put the chances back as the file set them.
+    sql("UPDATE s_outcomes SET chance=1000 WHERE area='starter' AND type<>'bad'")
+    sql("UPDATE s_outcomes SET chance=500 WHERE area='starter' AND type='bad'")
     setu("money=2000000, crystals=200, jail=0, hospital=0, searches=25, energy=maxenergy", P2)
+    landed = "good, bad and neutral"
 
     # Running it again must not add a second area or a second set of outcomes.
     sql_file(upgrade)
@@ -499,7 +518,7 @@ def _():
     outcomes = sql_rows("select id from s_outcomes where area='starter'")
     assert len(areas) == 1, f"the area was added twice ({len(areas)})"
     assert len(outcomes) == 3, f"the outcomes were added twice ({len(outcomes)})"
-    return "area level 1, one good, one neutral and one bad outcome, the map is 600x600, running it again changes nothing"
+    return f"area level 1, one good, one neutral and one bad outcome, the map is 600x600, the {landed} outcomes all work, running the file again changes nothing"
 
 # ---------------------------------------------------------------- themes, uploads, avatar maker
 
