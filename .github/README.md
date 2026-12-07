@@ -15,7 +15,7 @@ The first verification pass ran on 2026-12-03 against the code exactly as shippe
 
 | Area | As shipped | Now |
 |---|---|---|
-| Automated checks | 8 staff and 27 player checks; 25 player checks pass | 374 checks, all passing, on every database below |
+| Automated checks | 8 staff and 27 player checks; 25 player checks pass | 375 checks, all passing, on every database below |
 | Coverage | Install, staff content tools, core player features | Also sign-up, demo accounts, PayPal (local mock), gangs, combat, battle tent, polls, search areas, themes, uploads, two-player markets, staff tools, real crontab mode, and a regression check per security fix |
 | Strict SQL mode (MySQL 8 / MariaDB default) | New players can't be created | Works |
 | Game ticks | 5-minute refill and daily tick broken | All four run, in cronless and crontab mode |
